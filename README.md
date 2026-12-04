@@ -1,4 +1,4 @@
-[![CI](https://github.com/GregorLueg/milk-rs/actions/workflows/test.yml/badge.svg)](https://github.com/GregorLueg/milk-rs/actions/workflows/test.yml)
+[![CI](https://github.com/bixverse/milk-rs/actions/workflows/test.yml/badge.svg)](https://github.com/bixverse/milk-rs/actions/workflows/test.yml)
 [![Crates.io](https://img.shields.io/crates/v/milk-rs.svg)](https://crates.io/crates/milk-rs)
 [![docs.rs](https://img.shields.io/docsrs/milk-rs)](https://docs.rs/milk-rs)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -104,3 +104,14 @@ MIT. See `LICENSE`. MILK itself is MIT (Yachielab 2025); its notice is in
 ## Citing
 
 Cite the paper. This is an independent port and claims none of the science.
+
+---
+
+<p align="center">
+  <a href="https://github.com/bixverse">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bixverse/.github/main/profile/assets/bixverse-dark.png">
+      <img alt="Part of bixverse" src="https://raw.githubusercontent.com/bixverse/.github/main/profile/assets/bixverse-light.png" width="240">
+    </picture>
+  </a>
+</p>
