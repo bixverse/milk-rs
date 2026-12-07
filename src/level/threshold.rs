@@ -92,6 +92,7 @@ pub(crate) fn percentile_type7<T: MilkFloat>(values: &mut [T], percentile: f64) 
     let cmp = |a: &T, b: &T| a.partial_cmp(b).unwrap_or(Ordering::Equal);
     let h = (values.len() - 1) as f64 * percentile / 100.0;
     let lo = h.floor() as usize;
+
     let (_, lo_val, upper) = values.select_nth_unstable_by(lo, cmp);
     let lo_val = lo_val.to_f64().unwrap_or(f64::NAN);
     match upper.iter().min_by(|a, b| cmp(a, b)) {

@@ -8,7 +8,7 @@
 //! groups are kept as they are; collapsing them is left to the consumer.
 
 use crate::errors::MilkErrors;
-use crate::level::{LevelParams, milk_level};
+use crate::level::{LevelParams, milk_level, validate_input};
 use crate::utils::metric::MilkDist;
 use crate::utils::traits::MilkFloat;
 
@@ -157,16 +157,7 @@ pub fn milk_tree<T: MilkFloat>(
     verbose: bool,
 ) -> Result<MilkTree<T>, MilkErrors> {
     let params = params.unwrap_or_default();
-    if n == 0 || dim == 0 {
-        return Err(MilkErrors::EmptyInput);
-    }
-    if data.len() != n * dim {
-        return Err(MilkErrors::ShapeMismatch {
-            len: data.len(),
-            n,
-            dim,
-        });
-    }
+    validate_input(data.len(), n, dim, percentile, params)?;
     if sample_size == 0 {
         return Err(MilkErrors::InvalidParam {
             param: "sample_size",
@@ -327,5 +318,125 @@ mod tests {
         let a = milk_tree(&data, n, dim, MilkDist::Correlation, 1.0, 1, None, false).unwrap();
         let b = milk_tree(&data, n, dim, MilkDist::Correlation, 1.0, 1, None, false).unwrap();
         assert_eq!(a.parent_array(), b.parent_array());
+    }
+
+    #[test]
+    fn test_milk_tree_all_metrics() {
+        let (n, dim) = (200, 5);
+        let data = mixture(n, dim, 3, 42);
+        for metric in [MilkDist::Euclidean, MilkDist::Cosine, MilkDist::Correlation] {
+            let tree = milk_tree(&data, n, dim, metric, 1.0, 1, None, false).unwrap();
+            assert!(!tree.levels.is_empty());
+            assert!(tree.n_nodes() >= n);
+            for &parent in &tree.parent_array()[..n] {
+                assert_ne!(parent, NO_NODE);
+            }
+        }
+    }
+
+    #[test]
+    fn test_milk_tree_duplicate_points() {
+        let n = 50;
+        let dim = 4;
+        let data = vec![1.0f64; n * dim];
+        let tree = milk_tree(&data, n, dim, MilkDist::Euclidean, 1.0, 1, None, false).unwrap();
+        assert_eq!(tree.levels[0].reps.len(), 1);
+    }
+
+    #[test]
+    fn test_milk_tree_zero_norm_vectors() {
+        let n = 30;
+        let dim = 5;
+        let mut data = vec![0.0f64; n * dim];
+        for i in 0..n / 2 {
+            data[i * dim] = 1.0;
+        }
+        let tree = milk_tree(&data, n, dim, MilkDist::Cosine, 1.0, 1, None, false).unwrap();
+        assert!(!tree.levels.is_empty());
+    }
+
+    #[test]
+    fn test_milk_tree_constant_vectors() {
+        let n = 40;
+        let dim = 3;
+        let data = vec![2.5f64; n * dim];
+        let tree = milk_tree(&data, n, dim, MilkDist::Euclidean, 1.0, 1, None, false).unwrap();
+        assert_eq!(tree.levels[0].reps.len(), 1);
+    }
+
+    #[test]
+    fn test_milk_tree_invalid_percentile() {
+        let data = [1.0f64; 2];
+        for sample_size in [1, 2] {
+            assert!(matches!(
+                milk_tree(
+                    &data,
+                    2,
+                    1,
+                    MilkDist::Euclidean,
+                    101.0,
+                    sample_size,
+                    None,
+                    false
+                ),
+                Err(MilkErrors::InvalidParam {
+                    param: "percentile",
+                    ..
+                })
+            ));
+        }
+    }
+
+    #[test]
+    fn test_milk_tree_validates_without_running_a_level() {
+        let data = [1.0f64];
+        assert!(matches!(
+            milk_tree(
+                &data,
+                1,
+                1,
+                MilkDist::Euclidean,
+                1.0,
+                1,
+                Some(LevelParams::new(Some(0), 42)),
+                false
+            ),
+            Err(MilkErrors::InvalidParam {
+                param: "n_pairs",
+                ..
+            })
+        ));
+        assert!(matches!(
+            milk_tree(
+                &data,
+                usize::MAX,
+                usize::MAX,
+                MilkDist::Euclidean,
+                1.0,
+                usize::MAX,
+                None,
+                false
+            ),
+            Err(MilkErrors::ShapeMismatch { .. })
+        ));
+    }
+
+    #[test]
+    fn test_milk_tree_two_separated_pairs_at_the_radius_boundary() {
+        let tree = milk_tree(
+            &[0.0f64, 1.0, 10.0, 11.0],
+            4,
+            1,
+            MilkDist::Euclidean,
+            0.0,
+            1,
+            Some(LevelParams::new(None, 42)),
+            false,
+        )
+        .unwrap();
+        assert_eq!(tree.levels.len(), 2);
+        assert_eq!(tree.levels[0].threshold, 1.0);
+        assert_eq!(tree.parent_array(), [4, 4, 5, 5, 6, 6, NO_NODE]);
+        assert_eq!(tree.vertices().group_size, [1, 1, 1, 1, 2, 2, 4]);
     }
 }

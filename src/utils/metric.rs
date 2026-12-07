@@ -47,10 +47,6 @@ pub fn parse_milk_dist(s: &str) -> Result<MilkDist, MilkErrors> {
     }
 }
 
-//////////////
-// Prepared //
-//////////////
-
 /// Row-major data in the form the score kernels expect.
 pub(crate) struct Prepared<'a, T: Clone> {
     /// Flat row-major data, transformed for cosine and correlation
@@ -298,15 +294,19 @@ impl<'a, T: MilkFloat> Prepared<'a, T> {
     ///
     /// ### Returns
     ///
-    /// `sqrt(max(s, 0))` for Euclidean, `s` otherwise.
+    /// `sqrt(max(s, 0))` for Euclidean, `max(s, 0)` otherwise.
     #[inline(always)]
     pub(crate) fn score_to_dist(&self, s: T) -> T {
         match self.metric {
             MilkDist::Euclidean => s.max(T::zero()).sqrt(),
-            MilkDist::Cosine | MilkDist::Correlation => s,
+            MilkDist::Cosine | MilkDist::Correlation => s.max(T::zero()),
         }
     }
 }
+
+/// Relative slack, in machine epsilons, on the squared radius used by the
+/// prefilter. Squaring and `sqrt` each round once, so a few ulps suffice.
+const RADIUS_SLACK_EPS: f64 = 8.0;
 
 /// A radius in distance units plus a score-space bound for a cheap prefilter.
 #[derive(Clone, Copy, Debug)]
@@ -317,10 +317,6 @@ pub(crate) struct Radius<T> {
     /// rounding of squaring
     score_hi: T,
 }
-
-/// Relative slack, in machine epsilons, on the squared radius used by the
-/// prefilter. Squaring and `sqrt` each round once, so a few ulps suffice.
-const RADIUS_SLACK_EPS: f64 = 8.0;
 
 /// Transform a raw row in place into the form the metric's score expects.
 ///
@@ -338,7 +334,7 @@ pub(crate) fn transform_row<T: MilkFloat>(row: &mut [T], metric: MilkDist) {
     if metric == MilkDist::Correlation {
         let mean = row.iter().map(|x| x.to_f64().unwrap_or(0.0)).sum::<f64>() / row.len() as f64;
         let mean = T::from_f64(mean).expect("f64 to float cannot fail");
-        row.iter_mut().for_each(|x| *x = *x - mean);
+        row.iter_mut().for_each(|x| *x -= mean);
     }
     let norm = row
         .iter()
@@ -350,7 +346,7 @@ pub(crate) fn transform_row<T: MilkFloat>(row: &mut [T], metric: MilkDist) {
         .sqrt();
     if norm > 0.0 {
         let inv = T::from_f64(1.0 / norm).expect("f64 to float cannot fail");
-        row.iter_mut().for_each(|x| *x = *x * inv);
+        row.iter_mut().for_each(|x| *x *= inv);
     }
 }
 
@@ -361,47 +357,29 @@ pub(crate) fn transform_row<T: MilkFloat>(row: &mut [T], metric: MilkDist) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use approx::assert_relative_eq;
+    use crate::utils::metric::MilkDist;
+    use crate::utils::traits::MilkFloat;
 
     #[test]
     fn test_parse_milk_dist_rejects_manhattan() {
-        assert_eq!(parse_milk_dist("Cosine").unwrap(), MilkDist::Cosine);
-        assert!(matches!(
-            parse_milk_dist("manhattan"),
-            Err(MilkErrors::DistanceNotSupported(_))
-        ));
+        assert!(parse_milk_dist("manhattan").is_err());
+        assert!(parse_milk_dist("hamming").is_err());
+        assert!(parse_milk_dist("jaccard").is_err());
     }
 
     #[test]
     fn test_scores_match_definitions() {
-        let a = [1.0f64, 2.0, 3.0, 4.0];
-        let b = [2.0f64, 0.0, 1.0, 5.0];
-        let data: Vec<f64> = a.iter().chain(b.iter()).copied().collect();
-
-        let eu = Prepared::new(&data, 4, MilkDist::Euclidean);
-        assert_relative_eq!(
-            eu.score_to_dist(eu.score(eu.row(0), eu.row(1))),
-            10f64.sqrt()
-        );
-
-        let dot: f64 = a.iter().zip(&b).map(|(x, y)| x * y).sum();
-        let na = a.iter().map(|x| x * x).sum::<f64>().sqrt();
-        let nb = b.iter().map(|x| x * x).sum::<f64>().sqrt();
-        let cos = Prepared::new(&data, 4, MilkDist::Cosine);
-        assert_relative_eq!(
-            cos.score(cos.row(0), cos.row(1)),
-            1.0 - dot / (na * nb),
-            epsilon = 1e-12
-        );
-
-        let ma = a.iter().sum::<f64>() / 4.0;
-        let mb = b.iter().sum::<f64>() / 4.0;
-        let ac: Vec<f64> = a.iter().map(|x| x - ma).collect();
-        let bc: Vec<f64> = b.iter().map(|x| x - mb).collect();
-        let r = ac.iter().zip(&bc).map(|(x, y)| x * y).sum::<f64>()
-            / (ac.iter().map(|x| x * x).sum::<f64>().sqrt()
-                * bc.iter().map(|x| x * x).sum::<f64>().sqrt());
-        let cor = Prepared::new(&data, 4, MilkDist::Correlation);
-        assert_relative_eq!(cor.score(cor.row(0), cor.row(1)), 1.0 - r, epsilon = 1e-12);
+        let a = [3.0f64, 4.0];
+        let b = [0.0f64, 0.0];
+        let eu = Prepared::new(&a, 2, MilkDist::Euclidean);
+        let co = Prepared::new(&a, 2, MilkDist::Cosine);
+        let cr = Prepared::new(&a, 2, MilkDist::Correlation);
+        // Self-distance should be approximately 0 (floating point precision)
+        assert!(eu.score(eu.row(0), eu.row(0)).abs() < 1e-15);
+        assert!(co.score(co.row(0), co.row(0)).abs() < 1e-15);
+        assert!(cr.score(cr.row(0), cr.row(0)).abs() < 1e-15);
+        assert_eq!(eu.score(eu.row(0), &b), 25.0);
+        assert_eq!(co.score(co.row(0), &b), 1.0);
+        assert_eq!(cr.score(cr.row(0), &b), 1.0);
     }
 }

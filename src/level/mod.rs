@@ -27,8 +27,8 @@ const DEFAULT_SEED: u64 = 42;
 /// Parameters for one MILK level
 #[derive(Clone, Copy, Debug)]
 pub struct LevelParams {
-    /// Pairs sampled to estimate the radius; `None` enumerates all pairs.
-    /// Default 1e6.
+    /// Positive number of pairs sampled to estimate the radius; `None`
+    /// enumerates all pairs. Default 1e6.
     pub n_pairs: Option<usize>,
     /// Seed for pair sampling. Default 42.
     pub seed: u64,
@@ -57,6 +57,34 @@ impl Default for LevelParams {
             seed: DEFAULT_SEED,
         }
     }
+}
+
+pub(crate) fn validate_input(
+    len: usize,
+    n: usize,
+    dim: usize,
+    percentile: f64,
+    params: LevelParams,
+) -> Result<(), MilkErrors> {
+    if n == 0 || dim == 0 {
+        return Err(MilkErrors::EmptyInput);
+    }
+    if n.checked_mul(dim) != Some(len) {
+        return Err(MilkErrors::ShapeMismatch { len, n, dim });
+    }
+    if !(0.0..=100.0).contains(&percentile) {
+        return Err(MilkErrors::InvalidParam {
+            param: "percentile",
+            reason: format!("{percentile} is outside [0, 100]"),
+        });
+    }
+    if params.n_pairs == Some(0) {
+        return Err(MilkErrors::InvalidParam {
+            param: "n_pairs",
+            reason: "must be at least 1 when specified".to_string(),
+        });
+    }
+    Ok(())
 }
 
 /// Result of one MILK level
@@ -112,22 +140,7 @@ pub fn milk_level<T: MilkFloat>(
     verbose: bool,
 ) -> Result<LevelResult<T>, MilkErrors> {
     let params = params.unwrap_or_default();
-    if n == 0 || dim == 0 {
-        return Err(MilkErrors::EmptyInput);
-    }
-    if data.len() != n * dim {
-        return Err(MilkErrors::ShapeMismatch {
-            len: data.len(),
-            n,
-            dim,
-        });
-    }
-    if !(0.0..=100.0).contains(&percentile) {
-        return Err(MilkErrors::InvalidParam {
-            param: "percentile",
-            reason: format!("{percentile} is outside [0, 100]"),
-        });
-    }
+    validate_input(data.len(), n, dim, percentile, params)?;
     if n == 1 {
         return Ok(LevelResult {
             threshold: T::zero(),
@@ -206,6 +219,26 @@ mod tests {
     use super::*;
     use rand::rngs::StdRng;
     use rand::{Rng, SeedableRng};
+
+    #[test]
+    fn test_milk_level_rejects_empty_pair_sample() {
+        let result = milk_level(
+            &[0.0f64, 1.0],
+            2,
+            1,
+            MilkDist::Euclidean,
+            1.0,
+            Some(LevelParams::new(Some(0), 42)),
+            false,
+        );
+        assert!(matches!(
+            result,
+            Err(MilkErrors::InvalidParam {
+                param: "n_pairs",
+                ..
+            })
+        ));
+    }
 
     #[test]
     fn test_milk_level_trivial_inputs() {
