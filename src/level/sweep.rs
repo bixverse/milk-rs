@@ -482,4 +482,77 @@ mod tests {
         assert_eq!(got.reps, vec![0]);
         assert!(got.assignment.iter().all(|&g| g == 0));
     }
+    #[test]
+    fn test_gemm_correctness_adversarial() {
+        use crate::utils::metric::Prepared;
+        use crate::utils::metric::MilkDist;
+        
+        // Adversarial case 1: nearly colinear rows with small perturbations
+        // This stresses the GEMM prefilter bound
+        let n = 500;
+        let dim = 10;
+        let mut data = vec![0.0f64; n * dim];
+        for i in 0..n {
+            for j in 0..dim {
+                data[i * dim + j] = 1.0 + (i as f64 * 1e-8 + j as f64 * 1e-9);
+            }
+        }
+        let prep = Prepared::new(&data, dim, MilkDist::Euclidean);
+        let tau = estimate_threshold(&prep, n, 50.0, None, 0);
+        let truth = naive_sweep(&prep, n, tau, &[]);
+        let got = sweep(&prep, n, &prep.radius(tau), &[], SWEEP_BLOCK, 0);
+        assert_eq!(got.reps, truth.reps, "nearly colinear");
+        assert_eq!(got.assignment, truth.assignment, "nearly colinear");
+
+        // Adversarial case 2: high dynamic range (some huge, some tiny)
+        let n = 400;
+        let dim = 6;
+        let mut data = vec![0.0f64; n * dim];
+        for i in 0..n {
+            let scale = if i % 4 == 0 { 1e6 } else { 1.0 };
+            for j in 0..dim {
+                data[i * dim + j] = scale * (i as f64 + j as f64) * 1e-3;
+            }
+        }
+        let prep = Prepared::new(&data, dim, MilkDist::Euclidean);
+        let tau = estimate_threshold(&prep, n, 50.0, None, 0);
+        let truth = naive_sweep(&prep, n, tau, &[]);
+        let got = sweep(&prep, n, &prep.radius(tau), &[], SWEEP_BLOCK, 0);
+        assert_eq!(got.reps, truth.reps, "high dynamic range");
+        assert_eq!(got.assignment, truth.assignment, "high dynamic range");
+
+        // Adversarial case 3: correlation metric with shifted scaled copies
+        let n = 300;
+        let dim = 6;
+        let mut data = vec![0.0f64; n * dim];
+        for i in 0..n {
+            let base = i as f64 * 1e-6;
+            for j in 0..dim {
+                data[i * dim + j] = base + j as f64 * 1e-3;
+            }
+        }
+        let prep = Prepared::new(&data, dim, MilkDist::Correlation);
+        let tau = estimate_threshold(&prep, n, 10.0, None, 0);
+        let truth = naive_sweep(&prep, n, tau, &[]);
+        let got = sweep(&prep, n, &prep.radius(tau), &[], SWEEP_BLOCK, 0);
+        assert_eq!(got.reps, truth.reps, "correlation shifted");
+        assert_eq!(got.assignment, truth.assignment, "correlation shifted");
+
+        // Adversarial case 4: many exact ties (duplicate rows)
+        let n = 200;
+        let dim = 5;
+        let mut data = vec![0.0f64; n * dim];
+        for i in 0..n {
+            let group = i / 10;  // 20 groups of 10 identical
+            for j in 0..dim {
+                data[i * dim + j] = (group * 100 + j) as f64;
+            }
+        }
+        let prep = Prepared::new(&data, dim, MilkDist::Euclidean);
+        let tau = estimate_threshold(&prep, n, 5.0, None, 0);
+        let truth = naive_sweep(&prep, n, tau, &[]);
+        let got = sweep(&prep, n, &prep.radius(tau), &[], SWEEP_BLOCK, 0);
+        assert_eq!(got.reps, truth.reps, "exact ties");
+        assert_eq!(got.assignment, truth.assignment, "exact ties");
+    }
 }
