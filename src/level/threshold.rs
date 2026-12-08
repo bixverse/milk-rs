@@ -30,7 +30,6 @@ const SEED_MIX: u64 = 0x9E37_79B9_7F4A_7C15;
 /// * `prep` - Prepared data
 /// * `n` - Number of objects, at least 2
 /// * `percentile` - Percentile in percent, `[0, 100]`
-/// * `n_pairs` - Pairs to sample with replacement; `None` enumerates all pairs
 /// * `seed` - Seed for pair sampling
 ///
 /// ### Returns
@@ -48,8 +47,8 @@ pub(crate) fn estimate_threshold<T: MilkFloat>(
         Some(k) if k < total => {
             // Each chunk draws from its own seeded stream, so the sample is
             // the same at any thread count. Sampling is WITH replacement; the
-            // reference enumerates without replacement. For large n this is
-            // equivalent; for small n (k ~ total) the exact path is used.
+            // reference enumerates without replacement. Bias is negligible for
+            // large n; for small n (k ~ total) the exact path is used.
             let mut dists = vec![T::zero(); k];
             dists
                 .par_chunks_mut(SAMPLE_CHUNK)

@@ -23,7 +23,9 @@ EXAMPLE_DIR = MILK_RS_DIR / "examples"
 TARGET_DIR = MILK_RS_DIR / "target" / "release" / "examples"
 
 # Julia reference location - configurable via environment variables
-JULIA_PATH = os.environ.get("MILK_JULIA_PATH", "/home/thom/.juliaup/bin/julia")
+# Defaults use system PATH lookup (julia from PATH, milk-julia from /tmp)
+import shutil
+JULIA_PATH = os.environ.get("MILK_JULIA_PATH") or shutil.which("julia") or "/home/thom/.juliaup/bin/julia"
 JULIA_MILK_DIR = Path(os.environ.get("MILK_JULIA_DIR", "/tmp/milk-julia"))
 JULIA_MILK_SCRIPT = JULIA_MILK_DIR / "milk"
 
