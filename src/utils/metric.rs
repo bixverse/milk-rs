@@ -358,7 +358,6 @@ pub(crate) fn transform_row<T: MilkFloat>(row: &mut [T], metric: MilkDist) {
 mod tests {
     use super::*;
     use crate::utils::metric::MilkDist;
-    use crate::utils::traits::MilkFloat;
 
     #[test]
     fn test_parse_milk_dist_rejects_manhattan() {

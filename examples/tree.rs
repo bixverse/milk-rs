@@ -12,7 +12,7 @@ fn main() {
     let (path, out) = (&args[1], &args[2]);
     let metric = parse_milk_dist(args.get(3).map_or("euclidean", |s| s.as_str())).unwrap();
     let percentile: f64 = args.get(4).map_or(1.0, |s| s.parse().expect("percentile"));
-    let verbose = args.get(5).map_or(false, |s| s == "verbose");
+    let verbose = args.get(5).is_some_and(|s| s == "verbose");
 
     let text = std::fs::read_to_string(path).expect("read csv");
     let mut data: Vec<f32> = Vec::new();
