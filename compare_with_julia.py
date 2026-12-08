@@ -6,25 +6,25 @@ Generates identical inputs, runs both implementations, and compares results.
 Does not require Julia in CI - only produces the commands and reference outputs
 when Julia is available.
 """
-
 import csv
+import gzip
 import hashlib
 import json
+import os
 import subprocess
 import tempfile
 from pathlib import Path
 
 import click
 import numpy as np
-
 # Add milk-rs to path for running the example
 MILK_RS_DIR = Path(__file__).parent
 EXAMPLE_DIR = MILK_RS_DIR / "examples"
 TARGET_DIR = MILK_RS_DIR / "target" / "release" / "examples"
 
-# Julia reference location - use local clone
-JULIA_PATH = "/home/thom/.juliaup/bin/julia"
-JULIA_MILK_DIR = Path("/tmp/milk-julia")
+# Julia reference location - configurable via environment variables
+JULIA_PATH = os.environ.get("MILK_JULIA_PATH", "/home/thom/.juliaup/bin/julia")
+JULIA_MILK_DIR = Path(os.environ.get("MILK_JULIA_DIR", "/tmp/milk-julia"))
 JULIA_MILK_SCRIPT = JULIA_MILK_DIR / "milk"
 
 
