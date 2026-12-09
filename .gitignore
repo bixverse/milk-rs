@@ -1,0 +1,10 @@
+/target
+.DS_Store
+.claude/worktrees/*
+
+# Generated comparison outputs and bench data (not source)
+/__pycache__/
+/comparison_*.json
+/out_rust.csv
+/test_data.csv
+/test_data.input/

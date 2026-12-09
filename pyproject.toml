@@ -1,0 +1,18 @@
+[project]
+name = "milk-rs-dev"
+version = "0.1.0"
+description = "Dev tooling for milk-rs Julia comparison"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "click>=8.1",
+    "numpy>=1.23",
+]
+
+[tool.uv]
+dev-dependencies = [
+    "click>=8.1",
+    "numpy>=1.23",
+]
