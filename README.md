@@ -34,7 +34,9 @@ sequences to vectors and made recursive. Compare it to that family, not to UMAP.
 use milk_rs::prelude::*;
 
 // data is row-major [cell][feature], e.g. 50 PCs
-let tree = milk_tree::<f32>(&data, n_cells, n_dims, MilkDist::Euclidean, 1.0, 1, None, false)?;
+let tree = milk_tree::<f32>(
+    &data, n_cells, n_dims, MilkDist::Euclidean, 1.0, 1, None, Verbosity::Quiet,
+)?;
 
 let parent = tree.parent_array(); // one entry per node, NO_NODE for the root
 let v = tree.vertices();          // representative cell, leaf count, iteration, radius
@@ -50,6 +52,7 @@ to collapse is the consumer's call.
 a single root. `LevelParams` sets how many pairs are sampled for the radius
 (1e6 by default, `None` for all of them) and the seed. Only need one level?
 `milk_level` returns its radius, representatives and assignment.
+`Verbosity::Normal` prints one line per level, `Detailed` adds stage timings.
 
 Metrics: Euclidean, cosine and correlation. The reference also offers
 Manhattan, Hamming and Jaccard; those return `DistanceNotSupported`.
@@ -59,7 +62,7 @@ Manhattan, Hamming and Jaccard; those return `DistanceNotSupported`.
 The `layout` feature puts the tree into 2D:
 
 ```rust
-let layout = milk_layout(&tree, None, false)?;
+let layout = milk_layout(&tree, None, Verbosity::Quiet)?;
 
 layout.coords; // row-major x, y, one row per node
 layout.node;   // tree node of each row
@@ -74,6 +77,12 @@ distances in the layout match the tree about as well as with sfdp.
 
 Single-child nodes are collapsed first, so there are fewer rows than tree nodes.
 For big trees set `max_nodes` in `LayoutParams`, which drops the finest levels.
+
+## Python
+
+`uv add milk-rs`, then `import milk_rs`. Same functions, numpy arrays in and out,
+layout included. The [docs](https://bixverse.github.io/milk-rs/) have the
+vignettes, the code is in [`python/`](python/).
 
 ## Where it departs from the reference
 
