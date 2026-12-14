@@ -1,0 +1,37 @@
+name: Test the Python bindings
+
+# The name matters. python-release.yml keys its workflow_run trigger off it, so
+# renaming this silently stops every release.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'python/**'
+      - 'src/**'
+      - 'examples/**'
+      - 'Cargo.toml'
+      - '.github/workflows/python-test.yml'
+  pull_request:
+    branches: [ main, dev ]
+    paths:
+      - 'python/**'
+      - 'src/**'
+      - 'examples/**'
+      - 'Cargo.toml'
+      - '.github/workflows/python-test.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    uses: bixverse/actions/.github/workflows/python-maturin-test.yml@v1
+    with:
+      package: milk_rs
+      # The bindings carry no Rust tests, pytest covers them.
+      rust-test: false
+      # pytest also builds the crate's `tree` and `layout` examples to compare
+      # against, a second compile outside the cached workspace.
+      timeout-minutes: 45
