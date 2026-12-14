@@ -24,12 +24,13 @@ const SEED_MIX: u64 = 0x9E37_79B9_7F4A_7C15;
 /// Falls back to exact enumeration when the number of distinct pairs does not
 /// exceed `n_pairs`.
 ///
-/// * `n_pairs` - Pairs to sample with replacement (the reference enumerates without
-///   replacement); `None` enumerates all pairs
+/// ### Params
 ///
 /// * `prep` - Prepared data
 /// * `n` - Number of objects, at least 2
 /// * `percentile` - Percentile in percent, `[0, 100]`
+/// * `n_pairs` - Pairs to sample with replacement (the reference enumerates without
+///   replacement); `None` enumerates all pairs
 /// * `seed` - Seed for pair sampling
 ///
 /// ### Returns

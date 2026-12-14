@@ -19,7 +19,7 @@ default = ["accelerate"]
 accelerate = ["ann-search-rs/accelerate"]
 
 [dependencies]
-ann-search-rs = { version = "0.14.0", default-features = false }
+ann-search-rs = { version = "0.15.0", default-features = false }
 faer = { version = "0.24.4", default-features = false, features = ["std", "rayon"] }
 faer-traits = "0.24.0"
 num-traits = "0.2.19"
