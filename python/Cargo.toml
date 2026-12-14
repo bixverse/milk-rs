@@ -1,0 +1,38 @@
+[package]
+# Versioned independently of `milk-rs`, so a docstring fix here does not force a
+# crates.io release. The wheel reports the core it vendored as
+# `__core_version__`.
+name = "milk-py"
+version = "0.1.0"
+edition = "2024"
+authors = ["Gregor Lueg <gregorlueg@me.com>"]
+license = "MIT"
+description = "Python bindings for milk-rs"
+publish = false
+
+[workspace]
+
+[lib]
+name = "_milk"
+crate-type = ["cdylib"]
+
+[dependencies]
+milk-rs = { path = "..", features = ["layout"] }
+manifolds-rs = { version = "0.12.0", default-features = false }
+numpy = "0.29"
+pyo3 = { version = "0.29", features = ["extension-module", "abi3-py310"] }
+
+# Until manifolds-rs 0.12.0 is on crates.io. Patches are only read from the
+# workspace root, so the one in ../Cargo.toml does not reach here.
+[patch.crates-io]
+manifolds-rs = { git = "https://github.com/bixverse/manifolds-rs", branch = "feat-faster-big-umap" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+# Must stay unwind. pyo3 catches panics at the FFI boundary.
+panic = "unwind"
+
+# `maturin develop` builds dev by default.
+[profile.dev]
+opt-level = 2

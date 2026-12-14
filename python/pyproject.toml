@@ -1,0 +1,52 @@
+[build-system]
+requires = ["maturin>=1.15,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "milk-rs"
+description = "MILK in Rust: recursive greedy radius-cover clustering into a tree, for single-cell data."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE*"]
+authors = [{ name = "Gregor Lueg", email = "gregorlueg@me.com" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23", "beartype>=0.19"]
+dynamic = ["version"]
+classifiers = [
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.urls]
+Documentation = "https://bixverse.github.io/milk-rs/"
+Repository = "https://github.com/bixverse/milk-rs"
+Changelog = "https://github.com/bixverse/milk-rs/blob/main/python/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "maturin>=1.15,<2.0",
+    "pytest>=8",
+    "ruff>=0.9",
+    "ty>=0.0.1",
+]
+
+[tool.maturin]
+manifest-path = "Cargo.toml"
+module-name = "milk_rs._milk"
+python-source = "."
+strip = true
+include = ["milk_rs/py.typed", "milk_rs/*.pyi"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["milk_rs"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
