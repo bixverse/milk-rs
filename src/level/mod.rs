@@ -15,7 +15,7 @@ use crate::utils::metric::{MilkDist, Prepared};
 use crate::utils::traits::MilkFloat;
 
 /// Default number of sampled pairs for the radius. 1e6 gives 0.4% CV and
-/// negligible bias at 10k x 50 (proposal section 2).
+/// negligible bias at 10k x 50.
 const DEFAULT_N_PAIRS: usize = 1_000_000;
 
 /// Default seed for pair sampling.

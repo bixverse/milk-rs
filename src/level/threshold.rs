@@ -1,8 +1,8 @@
 //! Radius estimation from the pairwise distance distribution.
 //!
 //! The paper describes sampling pairs; the reference enumerates every pair
-//! inside each partition. Sampling 1e6 pairs gives 0.4% CV on the threshold
-//! (proposal section 2), so it is the default, with exact enumeration kept for
+//! inside each partition. Sampling 1e6 pairs gives 0.4% CV
+//! on the threshold, so it is the default, with exact enumeration kept for
 //! validation and small inputs.
 
 use rand::rngs::StdRng;
