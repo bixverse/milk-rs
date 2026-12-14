@@ -70,6 +70,10 @@ All deliberate, all measured in [comparison](docs/COMPARISON.md).
   matrix per partition. Nothing here is quadratic in memory, so one sweep covers
   all cells and the partition boundary heuristics go away. The catch: level 0
   costs `n x G` distances, which grows quickly past a few million cells.
+- **Medoid linkage only.** The reference has since added Ward linkage and made
+  it the default. Ward needs an `n x n` cost matrix per partition, and its
+  representatives are centroids, not real cells, so it isn't here. To compare
+  like with like, run the reference with `--linkage medoid`.
 - **`spread` and `specificity` aren't computed.** In the reference they were
   87% of the distance comparisons at 30k cells, for two diagnostic columns.
 
