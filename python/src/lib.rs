@@ -9,6 +9,7 @@
 
 mod convert;
 mod error;
+mod pool;
 
 use manifolds_rs::prelude::Fa2OptimParams;
 use milk_rs::prelude as core;
@@ -66,7 +67,7 @@ macro_rules! by_dtype {
 /// * `sample_size` - Stop once this many objects or fewer remain
 /// * `n_pairs` - Pairs sampled for the radius, `None` for all
 /// * `seed` - Seed for pair sampling
-/// * `verbose` - Print one line per level
+/// * `verbose` - `0` quiet, `1` normal, `2` detailed
 ///
 /// ### Returns
 ///
@@ -82,24 +83,27 @@ fn milk_tree<'py>(
     sample_size: usize,
     n_pairs: Option<usize>,
     seed: u64,
-    verbose: bool,
+    verbose: usize,
 ) -> PyResult<TreeArrays<'py>> {
     let metric = core::parse_milk_dist(metric).map_err(CoreErr)?;
     let params = Some(core::LevelParams::new(n_pairs, seed));
+    let verbosity = core::parse_annsearch_verbosity(verbose);
     by_dtype!(x as PyReadonlyArray2, "x", |a| {
         let (data, n, dim) = flat(&a)?;
         let (parent, v) = py
             .detach(|| {
-                core::milk_tree(
-                    data,
-                    n,
-                    dim,
-                    metric,
-                    percentile,
-                    sample_size,
-                    params,
-                    verbose,
-                )
+                pool::run(|| {
+                    core::milk_tree(
+                        data,
+                        n,
+                        dim,
+                        metric,
+                        percentile,
+                        sample_size,
+                        params,
+                        verbosity,
+                    )
+                })
                 .map(|tree| (tree.parent_array(), tree.vertices()))
             })
             .map_err(CoreErr)?;
@@ -122,7 +126,7 @@ fn milk_tree<'py>(
 /// * `percentile` - Radius percentile in percent
 /// * `n_pairs` - Pairs sampled for the radius, `None` for all
 /// * `seed` - Seed for pair sampling
-/// * `verbose` - Print stage timings
+/// * `verbose` - `0` quiet, `1` normal, `2` detailed
 ///
 /// ### Returns
 ///
@@ -138,14 +142,17 @@ fn milk_level<'py>(
     percentile: f64,
     n_pairs: Option<usize>,
     seed: u64,
-    verbose: bool,
+    verbose: usize,
 ) -> PyResult<LevelArrays<'py>> {
     let metric = core::parse_milk_dist(metric).map_err(CoreErr)?;
     let params = Some(core::LevelParams::new(n_pairs, seed));
+    let verbosity = core::parse_annsearch_verbosity(verbose);
     by_dtype!(x as PyReadonlyArray2, "x", |a| {
         let (data, n, dim) = flat(&a)?;
         let level = py
-            .detach(|| core::milk_level(data, n, dim, metric, percentile, params, verbose))
+            .detach(|| {
+                pool::run(|| core::milk_level(data, n, dim, metric, percentile, params, verbosity))
+            })
             .map_err(CoreErr)?;
         Ok((
             f64::from(level.threshold),
@@ -168,7 +175,7 @@ fn milk_level<'py>(
 /// * `refine_epochs` - Epochs for every finer stage
 /// * `max_nodes` - Largest number of nodes to lay out, `None` for all
 /// * `seed` - Seed of the random start
-/// * `verbose` - Print one line per stage
+/// * `verbose` - `0` quiet, `1` normal, `2` detailed
 ///
 /// ### Returns
 ///
@@ -190,10 +197,11 @@ fn milk_layout<'py>(
     refine_epochs: usize,
     max_nodes: Option<usize>,
     seed: u64,
-    verbose: bool,
+    verbose: usize,
 ) -> PyResult<LayoutArrays<'py>> {
     let (parent, representative) = (parent.as_slice()?, representative.as_slice()?);
     let iteration = iteration.as_slice()?;
+    let verbosity = core::parse_annsearch_verbosity(verbose);
     by_dtype!(threshold as PyReadonlyArray1, "threshold", |a| {
         let tree = rebuild_tree(n_leaves, parent, representative, iteration, a.as_slice()?)
             .map_err(|e| PyValueError::new_err(format!("not a valid MILK tree: {e}")))?;
@@ -203,7 +211,7 @@ fn milk_layout<'py>(
         };
         let params = core::LayoutParams::new(fa2, refine_epochs, max_nodes, seed);
         let layout = py
-            .detach(|| core::milk_layout(&tree, Some(params), verbose))
+            .detach(|| pool::run(|| core::milk_layout(&tree, Some(params), verbosity)))
             .map_err(CoreErr)?;
         let coords: Bound<'py, PyArray2<_>> = layout
             .coords
@@ -235,6 +243,8 @@ fn _milk(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add("__core_version__", milk_rs::VERSION)?;
     m.add("MilkError", m.py().get_type::<MilkError>())?;
+    m.add_function(wrap_pyfunction!(pool::set_num_threads, m)?)?;
+    m.add_function(wrap_pyfunction!(pool::num_threads, m)?)?;
     m.add_function(wrap_pyfunction!(milk_tree, m)?)?;
     m.add_function(wrap_pyfunction!(milk_level, m)?)?;
     m.add_function(wrap_pyfunction!(milk_layout, m)?)?;

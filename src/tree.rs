@@ -7,6 +7,9 @@
 //! below, so every parent id is larger than its children's. Single-child
 //! groups are kept as they are; collapsing them is left to the consumer.
 
+use ann_search_rs::Verbosity;
+use std::time::Instant;
+
 use crate::errors::MilkErrors;
 use crate::level::{LevelParams, milk_level, validate_input};
 use crate::utils::metric::MilkDist;
@@ -136,7 +139,8 @@ impl<T: MilkFloat> MilkTree<T> {
 ///   (reference default 1, a single root)
 /// * `params` - Optional level parameters; the sampling seed is offset by the
 ///   level index
-/// * `verbose` - Print one line per level
+/// * `verbosity` - `Normal` prints start, end and one line per level, `Detailed`
+///   adds stage timings per level
 ///
 /// ### Returns
 ///
@@ -154,7 +158,7 @@ pub fn milk_tree<T: MilkFloat>(
     percentile: f64,
     sample_size: usize,
     params: Option<LevelParams>,
-    verbose: bool,
+    verbosity: Verbosity,
 ) -> Result<MilkTree<T>, MilkErrors> {
     let params = params.unwrap_or_default();
     validate_input(data.len(), n, dim, percentile, params)?;
@@ -163,6 +167,11 @@ pub fn milk_tree<T: MilkFloat>(
             param: "sample_size",
             reason: "must be at least 1".to_string(),
         });
+    }
+
+    let start = Instant::now();
+    if verbosity.normal_verbosity() {
+        println!("Building MILK tree: {n} cells, {dim} features ...");
     }
 
     let mut levels = Vec::new();
@@ -183,22 +192,13 @@ pub fn milk_tree<T: MilkFloat>(
             metric,
             percentile,
             Some(level_params),
-            verbose,
+            verbosity,
         )?;
         if res.reps.len() == cells.len() {
             return Err(MilkErrors::NoProgress {
                 level: levels.len(),
                 n: cells.len(),
             });
-        }
-        if verbose {
-            println!(
-                "level {}: {} -> {} objects, tau {:?}",
-                levels.len(),
-                cells.len(),
-                res.reps.len(),
-                res.threshold
-            );
         }
 
         let mut next = Vec::with_capacity(res.reps.len() * dim);
@@ -215,10 +215,19 @@ pub fn milk_tree<T: MilkFloat>(
         });
     }
 
-    Ok(MilkTree {
+    let tree = MilkTree {
         n_leaves: n,
         levels,
-    })
+    };
+    if verbosity.normal_verbosity() {
+        println!(
+            "Built MILK tree: {} levels, {} nodes in {:.2?}",
+            tree.levels.len(),
+            tree.n_nodes(),
+            start.elapsed()
+        );
+    }
+    Ok(tree)
 }
 
 ///////////
@@ -250,7 +259,17 @@ mod tests {
     fn test_milk_tree_single_root_valid_parents() {
         let (n, dim) = (800, 6);
         let data = mixture(n, dim, 5, 1);
-        let tree = milk_tree(&data, n, dim, MilkDist::Euclidean, 1.0, 1, None, false).unwrap();
+        let tree = milk_tree(
+            &data,
+            n,
+            dim,
+            MilkDist::Euclidean,
+            1.0,
+            1,
+            None,
+            Verbosity::Quiet,
+        )
+        .unwrap();
         let parent = tree.parent_array();
         assert_eq!(parent.len(), tree.n_nodes());
         assert_eq!(parent.iter().filter(|&&p| p == NO_NODE).count(), 1);
@@ -266,7 +285,17 @@ mod tests {
     fn test_milk_tree_representative_is_a_descendant_leaf() {
         let (n, dim) = (600, 4);
         let data = mixture(n, dim, 4, 2);
-        let tree = milk_tree(&data, n, dim, MilkDist::Cosine, 1.0, 1, None, false).unwrap();
+        let tree = milk_tree(
+            &data,
+            n,
+            dim,
+            MilkDist::Cosine,
+            1.0,
+            1,
+            None,
+            Verbosity::Quiet,
+        )
+        .unwrap();
         let parent = tree.parent_array();
         let v = tree.vertices();
         for node in n..tree.n_nodes() {
@@ -285,7 +314,17 @@ mod tests {
     fn test_milk_tree_sample_size_stops_early() {
         let (n, dim) = (500, 4);
         let data = mixture(n, dim, 3, 3);
-        let tree = milk_tree(&data, n, dim, MilkDist::Euclidean, 1.0, 50, None, false).unwrap();
+        let tree = milk_tree(
+            &data,
+            n,
+            dim,
+            MilkDist::Euclidean,
+            1.0,
+            50,
+            None,
+            Verbosity::Quiet,
+        )
+        .unwrap();
         let top = tree.levels.last().unwrap().reps.len();
         assert!(top <= 50);
         assert!(tree.levels.len() == 1 || tree.levels[tree.levels.len() - 2].reps.len() > 50);
@@ -307,7 +346,7 @@ mod tests {
             1.0,
             1,
             None,
-            false,
+            Verbosity::Quiet,
         )
         .unwrap();
         assert!(one.levels.is_empty());
@@ -315,8 +354,28 @@ mod tests {
 
         let (n, dim) = (400, 3);
         let data = mixture(n, dim, 3, 4);
-        let a = milk_tree(&data, n, dim, MilkDist::Correlation, 1.0, 1, None, false).unwrap();
-        let b = milk_tree(&data, n, dim, MilkDist::Correlation, 1.0, 1, None, false).unwrap();
+        let a = milk_tree(
+            &data,
+            n,
+            dim,
+            MilkDist::Correlation,
+            1.0,
+            1,
+            None,
+            Verbosity::Quiet,
+        )
+        .unwrap();
+        let b = milk_tree(
+            &data,
+            n,
+            dim,
+            MilkDist::Correlation,
+            1.0,
+            1,
+            None,
+            Verbosity::Quiet,
+        )
+        .unwrap();
         assert_eq!(a.parent_array(), b.parent_array());
     }
 
@@ -325,7 +384,7 @@ mod tests {
         let (n, dim) = (200, 5);
         let data = mixture(n, dim, 3, 42);
         for metric in [MilkDist::Euclidean, MilkDist::Cosine, MilkDist::Correlation] {
-            let tree = milk_tree(&data, n, dim, metric, 1.0, 1, None, false).unwrap();
+            let tree = milk_tree(&data, n, dim, metric, 1.0, 1, None, Verbosity::Quiet).unwrap();
             assert!(!tree.levels.is_empty());
             assert!(tree.n_nodes() >= n);
             for &parent in &tree.parent_array()[..n] {
@@ -339,7 +398,17 @@ mod tests {
         let n = 50;
         let dim = 4;
         let data = vec![1.0f64; n * dim];
-        let tree = milk_tree(&data, n, dim, MilkDist::Euclidean, 1.0, 1, None, false).unwrap();
+        let tree = milk_tree(
+            &data,
+            n,
+            dim,
+            MilkDist::Euclidean,
+            1.0,
+            1,
+            None,
+            Verbosity::Quiet,
+        )
+        .unwrap();
         assert_eq!(tree.levels[0].reps.len(), 1);
     }
 
@@ -351,7 +420,17 @@ mod tests {
         for i in 0..n / 2 {
             data[i * dim] = 1.0;
         }
-        let tree = milk_tree(&data, n, dim, MilkDist::Cosine, 1.0, 1, None, false).unwrap();
+        let tree = milk_tree(
+            &data,
+            n,
+            dim,
+            MilkDist::Cosine,
+            1.0,
+            1,
+            None,
+            Verbosity::Quiet,
+        )
+        .unwrap();
         assert!(!tree.levels.is_empty());
     }
 
@@ -360,7 +439,17 @@ mod tests {
         let n = 40;
         let dim = 3;
         let data = vec![2.5f64; n * dim];
-        let tree = milk_tree(&data, n, dim, MilkDist::Euclidean, 1.0, 1, None, false).unwrap();
+        let tree = milk_tree(
+            &data,
+            n,
+            dim,
+            MilkDist::Euclidean,
+            1.0,
+            1,
+            None,
+            Verbosity::Quiet,
+        )
+        .unwrap();
         assert_eq!(tree.levels[0].reps.len(), 1);
     }
 
@@ -377,7 +466,7 @@ mod tests {
                     101.0,
                     sample_size,
                     None,
-                    false
+                    Verbosity::Quiet,
                 ),
                 Err(MilkErrors::InvalidParam {
                     param: "percentile",
@@ -399,7 +488,7 @@ mod tests {
                 1.0,
                 1,
                 Some(LevelParams::new(Some(0), 42)),
-                false
+                Verbosity::Quiet,
             ),
             Err(MilkErrors::InvalidParam {
                 param: "n_pairs",
@@ -415,7 +504,7 @@ mod tests {
                 1.0,
                 usize::MAX,
                 None,
-                false
+                Verbosity::Quiet,
             ),
             Err(MilkErrors::ShapeMismatch { .. })
         ));
@@ -431,7 +520,7 @@ mod tests {
             0.0,
             1,
             Some(LevelParams::new(None, 42)),
-            false,
+            Verbosity::Quiet,
         )
         .unwrap();
         assert_eq!(tree.levels.len(), 2);

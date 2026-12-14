@@ -12,7 +12,9 @@
 
 use std::cmp::Reverse;
 use std::f64::consts::PI;
+use std::time::Instant;
 
+use ann_search_rs::Verbosity;
 use manifolds_rs::forceatlas2_from_graph;
 use manifolds_rs::prelude::{CoordinateList, Fa2OptimParams, ManifoldsFloat};
 
@@ -266,7 +268,7 @@ fn place_children<T: ManifoldsFloat>(pos: &mut [Vec<T>], parent: &[u32], n: usiz
 ///
 /// * `tree` - MILK tree
 /// * `params` - Optional layout parameters
-/// * `verbose` - Print one line per stage
+/// * `verbosity` - `Normal` prints start and end, `Detailed` adds one line per stage
 ///
 /// ### Returns
 ///
@@ -280,7 +282,7 @@ fn place_children<T: ManifoldsFloat>(pos: &mut [Vec<T>], parent: &[u32], n: usiz
 pub fn milk_layout<T: MilkFloat + ManifoldsFloat>(
     tree: &MilkTree<T>,
     params: Option<LayoutParams<T>>,
-    verbose: bool,
+    verbosity: Verbosity,
 ) -> Result<MilkLayout<T>, MilkErrors> {
     let params = params.unwrap_or_default();
     let mut collapsed = collapse(tree);
@@ -296,15 +298,19 @@ pub fn milk_layout<T: MilkFloat + ManifoldsFloat>(
         });
     }
 
+    let begin = Instant::now();
+    if verbosity.normal_verbosity() {
+        let n = collapsed.ends[collapsed.ends.len() - 1];
+        println!("Laying out MILK tree: {n} nodes ...");
+    }
+
     let mut fa2 = params.fa2;
     let mut pos: Option<Vec<Vec<T>>> = None;
     for n in stages(&collapsed.ends) {
+        let start = Instant::now();
         if let Some(pos) = pos.as_mut() {
             place_children(pos, &collapsed.parent, n);
             fa2.n_epochs = params.refine_epochs;
-        }
-        if verbose {
-            println!("layout: {n} nodes, {} epochs", fa2.n_epochs);
         }
         let graph = tree_graph(&collapsed.parent, n);
         pos = Some(forceatlas2_from_graph(
@@ -315,6 +321,16 @@ pub fn milk_layout<T: MilkFloat + ManifoldsFloat>(
             params.seed as usize,
             0,
         )?);
+        if verbosity.detailed_verbosity() {
+            println!(
+                "  stage: {n} nodes, {} epochs, {:.2?}",
+                fa2.n_epochs,
+                start.elapsed()
+            );
+        }
+    }
+    if verbosity.normal_verbosity() {
+        println!("Laid out MILK tree in {:.2?}", begin.elapsed());
     }
 
     let pos = pos.expect("stages() returns at least one stage");
@@ -363,7 +379,7 @@ mod tests {
             1.0,
             sample_size,
             None,
-            false,
+            Verbosity::Quiet,
         )
         .unwrap()
     }
@@ -412,8 +428,8 @@ mod tests {
     #[test]
     fn test_milk_layout_finite_distinct_and_reproducible() {
         let tree = random_tree(2000, 1);
-        let a = milk_layout(&tree, None, false).unwrap();
-        let b = milk_layout(&tree, None, false).unwrap();
+        let a = milk_layout(&tree, None, Verbosity::Quiet).unwrap();
+        let b = milk_layout(&tree, None, Verbosity::Quiet).unwrap();
         assert_eq!(a.coords, b.coords);
         assert_eq!(a.coords.len(), 2 * a.node.len());
         assert!(a.coords.iter().all(|x| x.is_finite()));
@@ -436,7 +452,7 @@ mod tests {
             max_nodes: Some(500),
             ..Default::default()
         };
-        let cut = milk_layout(&tree, Some(params.clone()), false).unwrap();
+        let cut = milk_layout(&tree, Some(params.clone()), Verbosity::Quiet).unwrap();
         assert!(cut.node.len() <= 500);
         assert!(collapse(&tree).ends.contains(&cut.node.len()));
         let none = LayoutParams {
@@ -444,7 +460,7 @@ mod tests {
             ..params
         };
         assert!(matches!(
-            milk_layout(&tree, Some(none), false),
+            milk_layout(&tree, Some(none), Verbosity::Quiet),
             Err(MilkErrors::InvalidParam { .. })
         ));
     }
@@ -452,9 +468,12 @@ mod tests {
     #[test]
     fn test_milk_layout_single_cell_and_forest() {
         let one = random_tree(1, 1);
-        assert_eq!(milk_layout(&one, None, false).unwrap().node, vec![0]);
+        assert_eq!(
+            milk_layout(&one, None, Verbosity::Quiet).unwrap().node,
+            vec![0]
+        );
         let forest = random_tree(1000, 20);
-        let l = milk_layout(&forest, None, false).unwrap();
+        let l = milk_layout(&forest, None, Verbosity::Quiet).unwrap();
         let roots = l.parent.iter().filter(|&&p| p == NO_NODE).count();
         assert!(roots > 1 && roots <= 20);
     }

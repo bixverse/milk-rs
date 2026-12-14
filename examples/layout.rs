@@ -22,8 +22,8 @@ fn main() {
         .collect();
     let (n, dim) = (rows.len(), data.len() / rows.len());
 
-    let tree = milk_tree(&data, n, dim, metric, percentile, 1, None, false).unwrap();
-    let layout = milk_layout(&tree, None, true).unwrap();
+    let tree = milk_tree(&data, n, dim, metric, percentile, 1, None, Verbosity::Quiet).unwrap();
+    let layout = milk_layout(&tree, None, Verbosity::Detailed).unwrap();
 
     let mut w = std::io::BufWriter::new(std::fs::File::create(out).expect("create"));
     writeln!(w, "node,parent_row,x,y").unwrap();

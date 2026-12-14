@@ -7,6 +7,8 @@ __core_version__: str
 
 class MilkError(Exception): ...
 
+def set_num_threads(n: int) -> None: ...
+def num_threads() -> int: ...
 def milk_tree(
     x: np.ndarray,
     *,
@@ -15,7 +17,7 @@ def milk_tree(
     sample_size: int,
     n_pairs: int | None,
     seed: int,
-    verbose: bool,
+    verbose: int,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]: ...
 def milk_level(
     x: np.ndarray,
@@ -24,7 +26,7 @@ def milk_level(
     percentile: float,
     n_pairs: int | None,
     seed: int,
-    verbose: bool,
+    verbose: int,
 ) -> tuple[float, np.ndarray, np.ndarray]: ...
 def milk_layout(
     n_leaves: int,
@@ -37,5 +39,5 @@ def milk_layout(
     refine_epochs: int,
     max_nodes: int | None,
     seed: int,
-    verbose: bool,
+    verbose: int,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]: ...

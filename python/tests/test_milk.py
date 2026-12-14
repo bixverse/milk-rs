@@ -126,11 +126,33 @@ def test_layout_max_nodes(tree: milk_rs.MilkTree) -> None:
         {"percentile": float("nan")},
         {"sample_size": 0},
         {"n_pairs": 0},
+        {"verbose": 3},
     ],
 )
 def test_bad_parameters(x: np.ndarray, kwargs: dict[str, str | float | int]) -> None:
     with pytest.raises(ValueError):
         milk_rs.milk_tree(x, **kwargs)
+
+
+def test_verbosity_levels(x: np.ndarray, capfd: pytest.CaptureFixture[str]) -> None:
+    lines = []
+    for verbose in (0, 1, 2):
+        tree = milk_rs.milk_tree(x, verbose=verbose)
+        milk_rs.milk_layout(tree, n_epochs=5, verbose=verbose)
+        lines.append(len(capfd.readouterr().out.splitlines()))
+    assert lines[0] == 0 < lines[1] < lines[2]
+
+
+def test_thread_count_does_not_change_tree(
+    x: np.ndarray, tree: milk_rs.MilkTree
+) -> None:
+    milk_rs.set_num_threads(1)
+    try:
+        assert milk_rs.num_threads() == 1
+        single = milk_rs.milk_tree(x)
+    finally:
+        milk_rs.set_num_threads(0)
+    np.testing.assert_array_equal(single.parent, tree.parent)
 
 
 def test_bad_input(x: np.ndarray) -> None:

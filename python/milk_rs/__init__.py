@@ -13,7 +13,13 @@ import numpy as np
 from beartype import beartype
 
 from . import _milk
-from ._milk import MilkError, __core_version__, __version__
+from ._milk import (
+    MilkError,
+    __core_version__,
+    __version__,
+    num_threads,
+    set_num_threads,
+)
 
 __all__ = [
     "MilkError",
@@ -25,6 +31,8 @@ __all__ = [
     "milk_layout",
     "milk_level",
     "milk_tree",
+    "num_threads",
+    "set_num_threads",
 ]
 
 ###########
@@ -115,6 +123,14 @@ def _check_matrix(x: np.ndarray) -> np.ndarray:
 
 
 @beartype
+def _check_verbose(verbose: int) -> int:
+    """Reject a level the core would silently treat as quiet."""
+    if verbose not in (0, 1, 2):
+        raise ValueError(f"verbose must be 0, 1 or 2, got {verbose}")
+    return verbose
+
+
+@beartype
 def milk_tree(
     x: np.ndarray,
     *,
@@ -123,7 +139,7 @@ def milk_tree(
     sample_size: int = 1,
     n_pairs: int | None = 1_000_000,
     seed: int = 42,
-    verbose: bool = False,
+    verbose: int = 0,
 ) -> MilkTree:
     """Cluster cells into a tree.
 
@@ -141,7 +157,8 @@ def milk_tree(
             single root.
         n_pairs: Pairs sampled to estimate the radius. ``None`` uses all of them.
         seed: Seed for the pair sampling.
-        verbose: Print progress to stdout.
+        verbose: ``0`` quiet, ``1`` normal, ``2`` detailed. Prints to the process
+            stdout, not ``sys.stdout``.
 
     Returns:
         The tree.
@@ -159,7 +176,7 @@ def milk_tree(
         sample_size=sample_size,
         n_pairs=n_pairs,
         seed=seed,
-        verbose=verbose,
+        verbose=_check_verbose(verbose),
     )
     return MilkTree(x.shape[0], *arrays)
 
@@ -172,7 +189,7 @@ def milk_level(
     percentile: float | int = 1.0,
     n_pairs: int | None = 1_000_000,
     seed: int = 42,
-    verbose: bool = False,
+    verbose: int = 0,
 ) -> MilkLevel:
     """Run one level of MILK, a flat clustering at a single radius.
 
@@ -183,7 +200,8 @@ def milk_level(
             percent.
         n_pairs: Pairs sampled to estimate the radius. ``None`` uses all of them.
         seed: Seed for the pair sampling.
-        verbose: Print stage timings to stdout.
+        verbose: ``0`` quiet, ``1`` normal, ``2`` detailed. Prints to the process
+            stdout, not ``sys.stdout``.
 
     Returns:
         The radius, representatives and assignment.
@@ -198,7 +216,7 @@ def milk_level(
             percentile=percentile,
             n_pairs=n_pairs,
             seed=seed,
-            verbose=verbose,
+            verbose=_check_verbose(verbose),
         )
     )
 
@@ -211,7 +229,7 @@ def milk_layout(
     refine_epochs: int = 100,
     max_nodes: int | None = None,
     seed: int = 42,
-    verbose: bool = False,
+    verbose: int = 0,
 ) -> MilkLayout:
     """Lay out a tree in 2D with ForceAtlas2, from the coarsest levels down.
 
@@ -222,7 +240,8 @@ def milk_layout(
         max_nodes: Largest number of nodes to lay out. Drops whole levels from
             the bottom until the rest fits. ``None`` keeps everything.
         seed: Seed of the random start.
-        verbose: Print one line per stage to stdout.
+        verbose: ``0`` quiet, ``1`` normal, ``2`` detailed. Prints to the process
+            stdout, not ``sys.stdout``.
 
     Returns:
         Coordinates and edges of the collapsed tree.
@@ -243,6 +262,6 @@ def milk_layout(
             refine_epochs=refine_epochs,
             max_nodes=max_nodes,
             seed=seed,
-            verbose=verbose,
+            verbose=_check_verbose(verbose),
         )
     )

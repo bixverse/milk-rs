@@ -840,6 +840,7 @@ dependencies = [
  "milk-rs",
  "numpy",
  "pyo3",
+ "rayon",
 ]
 
 [[package]]

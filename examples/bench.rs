@@ -1,6 +1,6 @@
 //! Timing harness on an in-process Gaussian mixture.
 //!
-//! `cargo run --release --example bench -- <n | file.f32> [dim] [k] [percentile] [verbose]`
+//! `cargo run --release --example bench -- <n | file.f32> [dim] [k] [percentile] [verbosity 0-2]`
 //!
 //! A `.f32` argument is read as a raw row-major f32 matrix with `dim` columns.
 
@@ -22,7 +22,7 @@ fn main() {
     let dim = arg(2, 50.0) as usize;
     let k = arg(3, 12.0) as usize;
     let percentile = arg(4, 1.0);
-    let verbose = arg(5, 0.0) > 0.0;
+    let verbosity = parse_annsearch_verbosity(arg(5, 0.0) as usize);
 
     let (data, n) = match file {
         Some(f) => {
@@ -48,7 +48,7 @@ fn main() {
         percentile,
         1,
         None,
-        verbose,
+        verbosity,
     )
     .unwrap();
     println!(

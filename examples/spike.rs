@@ -43,7 +43,8 @@ fn main() {
             ] {
                 print!("{metric} p={p} {label}: ");
                 let start = Instant::now();
-                let res = milk_level(&data, n, dim, dist, p, Some(params), true).unwrap();
+                let res =
+                    milk_level(&data, n, dim, dist, p, Some(params), Verbosity::Detailed).unwrap();
                 println!(
                     "    tau {:.6} | G {} -> {} | total {:.3}s",
                     res.threshold,
@@ -68,7 +69,7 @@ fn main() {
                     dist,
                     p,
                     Some(LevelParams::new(None, 42)),
-                    false,
+                    Verbosity::Quiet,
                 )
                 .unwrap();
                 g.push((res.n_groups_pass1, res.reps.len()));

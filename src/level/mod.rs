@@ -4,6 +4,7 @@ pub mod medoid;
 pub mod sweep;
 pub mod threshold;
 
+use ann_search_rs::Verbosity;
 use std::time::Instant;
 
 use crate::errors::MilkErrors;
@@ -121,7 +122,7 @@ pub struct LevelResult<T> {
 /// * `percentile` - Radius percentile in percent, `[0, 100]` (reference
 ///   default 1.0)
 /// * `params` - Optional level parameters, defaults otherwise
-/// * `verbose` - Print stage timings
+/// * `verbosity` - `Normal` prints one line per call, `Detailed` adds stage timings
 ///
 /// ### Returns
 ///
@@ -137,7 +138,7 @@ pub fn milk_level<T: MilkFloat>(
     metric: MilkDist,
     percentile: f64,
     params: Option<LevelParams>,
-    verbose: bool,
+    verbosity: Verbosity,
 ) -> Result<LevelResult<T>, MilkErrors> {
     let params = params.unwrap_or_default();
     validate_input(data.len(), n, dim, percentile, params)?;
@@ -150,6 +151,7 @@ pub fn milk_level<T: MilkFloat>(
         });
     }
 
+    let begin = Instant::now();
     let start = Instant::now();
     let prep = Prepared::new(data, dim, metric);
     let t_prep = start.elapsed();
@@ -171,9 +173,9 @@ pub fn milk_level<T: MilkFloat>(
     let second = sweep(&prep, n, &tau, &medoids, SWEEP_BLOCK_PINNED, GEMM_MIN_REPS);
     let t_pass2 = start.elapsed();
 
-    if verbose {
+    if verbosity.detailed_verbosity() {
         println!(
-            "prep {:.3}s | threshold {:.3}s | pass 1 {:.3}s ({} groups) | medoid {:.3}s | pass 2 {:.3}s ({} groups)",
+            "  prep {:.3}s | threshold {:.3}s | pass 1 {:.3}s ({} groups) | medoid {:.3}s | pass 2 {:.3}s ({} groups)",
             t_prep.as_secs_f64(),
             t_threshold.as_secs_f64(),
             t_pass1.as_secs_f64(),
@@ -202,6 +204,14 @@ pub fn milk_level<T: MilkFloat>(
         .map(|&g| rank[g as usize])
         .collect();
 
+    if verbosity.normal_verbosity() {
+        println!(
+            "MILK level: {n} objects -> {} groups, radius {threshold:?}, {:.2?}",
+            reps.len(),
+            begin.elapsed()
+        );
+    }
+
     Ok(LevelResult {
         threshold,
         reps,
@@ -229,7 +239,7 @@ mod tests {
             MilkDist::Euclidean,
             1.0,
             Some(LevelParams::new(Some(0), 42)),
-            false,
+            Verbosity::Quiet,
         );
         assert!(matches!(
             result,
@@ -242,7 +252,16 @@ mod tests {
 
     #[test]
     fn test_milk_level_trivial_inputs() {
-        let one = milk_level(&[1.0f64, 2.0], 1, 2, MilkDist::Euclidean, 1.0, None, false).unwrap();
+        let one = milk_level(
+            &[1.0f64, 2.0],
+            1,
+            2,
+            MilkDist::Euclidean,
+            1.0,
+            None,
+            Verbosity::Quiet,
+        )
+        .unwrap();
         assert_eq!(one.reps, vec![0]);
 
         let two = milk_level(
@@ -252,7 +271,7 @@ mod tests {
             MilkDist::Euclidean,
             1.0,
             None,
-            false,
+            Verbosity::Quiet,
         )
         .unwrap();
         // One pair: the radius is that distance, so the second object joins the first.
@@ -264,15 +283,31 @@ mod tests {
     #[test]
     fn test_milk_level_rejects_bad_input() {
         assert!(matches!(
-            milk_level::<f64>(&[], 0, 2, MilkDist::Euclidean, 1.0, None, false),
+            milk_level::<f64>(&[], 0, 2, MilkDist::Euclidean, 1.0, None, Verbosity::Quiet),
             Err(MilkErrors::EmptyInput)
         ));
         assert!(matches!(
-            milk_level(&[1.0f64; 5], 2, 3, MilkDist::Euclidean, 1.0, None, false),
+            milk_level(
+                &[1.0f64; 5],
+                2,
+                3,
+                MilkDist::Euclidean,
+                1.0,
+                None,
+                Verbosity::Quiet
+            ),
             Err(MilkErrors::ShapeMismatch { .. })
         ));
         assert!(matches!(
-            milk_level(&[1.0f64; 6], 2, 3, MilkDist::Euclidean, 101.0, None, false),
+            milk_level(
+                &[1.0f64; 6],
+                2,
+                3,
+                MilkDist::Euclidean,
+                101.0,
+                None,
+                Verbosity::Quiet
+            ),
             Err(MilkErrors::InvalidParam { .. })
         ));
     }
@@ -282,7 +317,16 @@ mod tests {
         let (n, dim) = (1000, 5);
         let mut rng = StdRng::seed_from_u64(9);
         let data: Vec<f32> = (0..n * dim).map(|_| rng.random::<f32>()).collect();
-        let res = milk_level(&data, n, dim, MilkDist::Euclidean, 1.0, None, false).unwrap();
+        let res = milk_level(
+            &data,
+            n,
+            dim,
+            MilkDist::Euclidean,
+            1.0,
+            None,
+            Verbosity::Quiet,
+        )
+        .unwrap();
         assert!(res.reps.len() > 1 && res.reps.len() < n);
         assert!(res.reps.windows(2).all(|w| w[0] < w[1]));
         for (g, &r) in res.reps.iter().enumerate() {
@@ -294,7 +338,16 @@ mod tests {
                 .all(|&g| (g as usize) < res.reps.len())
         );
 
-        let again = milk_level(&data, n, dim, MilkDist::Euclidean, 1.0, None, false).unwrap();
+        let again = milk_level(
+            &data,
+            n,
+            dim,
+            MilkDist::Euclidean,
+            1.0,
+            None,
+            Verbosity::Quiet,
+        )
+        .unwrap();
         assert_eq!(res.assignment, again.assignment);
     }
 }

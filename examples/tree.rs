@@ -1,7 +1,7 @@
 //! Full MILK run on a MILK-format CSV (id column, no header). Writes one row per
 //! node: `node,parent,representative,group_size,iteration,threshold`.
 //!
-//! `cargo run --release --example tree -- <csv> <out.csv> [metric] [percentile] [verbose]`
+//! `cargo run --release --example tree -- <csv> <out.csv> [metric] [percentile] [verbosity 0-2]`
 
 use milk_rs::prelude::*;
 use std::io::Write;
@@ -12,7 +12,8 @@ fn main() {
     let (path, out) = (&args[1], &args[2]);
     let metric = parse_milk_dist(args.get(3).map_or("euclidean", |s| s.as_str())).unwrap();
     let percentile: f64 = args.get(4).map_or(1.0, |s| s.parse().expect("percentile"));
-    let verbose = args.get(5).is_some_and(|s| s == "verbose");
+    let verbosity =
+        parse_annsearch_verbosity(args.get(5).map_or(0, |s| s.parse().expect("verbosity")));
 
     let text = std::fs::read_to_string(path).expect("read csv");
     let mut data: Vec<f32> = Vec::new();
@@ -28,23 +29,13 @@ fn main() {
     let dim = data.len() / n;
 
     let start = Instant::now();
-    let tree = milk_tree(&data, n, dim, metric, percentile, 1, None, verbose).unwrap();
+    let tree = milk_tree(&data, n, dim, metric, percentile, 1, None, verbosity).unwrap();
     println!(
         "{n} x {dim}: {} levels, {} nodes, {:.3}s",
         tree.levels.len(),
         tree.n_nodes(),
         start.elapsed().as_secs_f64()
     );
-    if verbose {
-        for (i, level) in tree.levels.iter().enumerate() {
-            println!(
-                "  level {}: {} reps, threshold={:.6e}",
-                i,
-                level.reps.len(),
-                level.threshold
-            );
-        }
-    }
 
     let parent = tree.parent_array();
     let v = tree.vertices();

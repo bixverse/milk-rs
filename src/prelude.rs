@@ -7,3 +7,4 @@ pub use crate::level::{LevelParams, LevelResult, milk_level};
 pub use crate::tree::{MilkLevel, MilkTree, MilkVertices, NO_NODE, milk_tree};
 pub use crate::utils::metric::{MilkDist, parse_milk_dist};
 pub use crate::utils::traits::MilkFloat;
+pub use ann_search_rs::{Verbosity, parse_annsearch_verbosity};
