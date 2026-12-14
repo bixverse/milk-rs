@@ -794,6 +794,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "manifolds-rs"
+version = "0.12.0"
+source = "git+https://github.com/bixverse/manifolds-rs?branch=feat-faster-big-umap#bebf3949aa692d5fcb2e4e4701c7abed14481b10"
+dependencies = [
+ "ann-search-rs",
+ "approx",
+ "faer",
+ "faer-traits",
+ "num-traits",
+ "rand 0.9.5",
+ "rand_distr",
+ "rayon",
+ "rustc-hash",
+ "thiserror 2.0.21",
+ "thousands",
+]
+
+[[package]]
 name = "matchers"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -816,6 +834,7 @@ dependencies = [
  "approx",
  "faer",
  "faer-traits",
+ "manifolds-rs",
  "num-traits",
  "rand 0.9.5",
  "rand_distr",

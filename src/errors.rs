@@ -46,4 +46,10 @@ pub enum MilkErrors {
     /// The requested distance metric is not implemented
     #[error("Distance metric '{0}' is not supported. Use euclidean, cosine or correlation.")]
     DistanceNotSupported(String),
+
+    // -- layout --
+    /// ForceAtlas2 rejected the tree graph or its parameters
+    #[cfg(feature = "layout")]
+    #[error("Tree layout failed: {0}")]
+    LayoutFailed(#[from] manifolds_rs::errors::ManifoldsError),
 }

@@ -15,6 +15,8 @@
 #![warn(missing_docs)]
 
 pub mod errors;
+#[cfg(feature = "layout")]
+pub mod layout;
 pub mod level;
 pub mod prelude;
 pub mod tree;
