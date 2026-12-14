@@ -792,7 +792,8 @@ dependencies = [
 [[package]]
 name = "manifolds-rs"
 version = "0.12.0"
-source = "git+https://github.com/bixverse/manifolds-rs?branch=feat-faster-big-umap#bebf3949aa692d5fcb2e4e4701c7abed14481b10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "caf81a5d167534f48fb2320ec3fde7c510a19c4ca5e0bf7d8f3176a6cb72f7f5"
 dependencies = [
  "ann-search-rs",
  "approx",

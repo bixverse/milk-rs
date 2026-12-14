@@ -35,10 +35,6 @@ thiserror = "2.0.18"
 approx = "0.5.1"
 rand_distr = "0.5.1"
 
-# Until manifolds-rs 0.12.0 is on crates.io
-[patch.crates-io]
-manifolds-rs = { git = "https://github.com/bixverse/manifolds-rs", branch = "feat-faster-big-umap" }
-
 [package.metadata.docs.rs]
 all-features = true
 
