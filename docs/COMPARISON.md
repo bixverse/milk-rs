@@ -65,6 +65,20 @@ these cells and switch the partitions off, and the two agree much better:
   the minimum over the partitions. milk-rs samples 1e6 pairs from all cells.
 - **Partitions.** See above. milk-rs has none.
 
+## Sampling the radius
+
+Groups at level 0 in milk-rs, 1st percentile, with the radius from all pairs and
+from the default 1e6 sampled ones:
+
+| data | metric | all pairs | sampled | change |
+|---|---|---|---|---|
+| synthetic, 10,000 cells | Euclidean | 1,903 | 1,907 | 0.2% |
+| synthetic, 10,000 cells | cosine | 3,517 | 3,534 | 0.5% |
+| synthetic, 10,000 cells | correlation | 3,503 | 3,536 | 0.9% |
+| real, 20,000 cells | Euclidean | 2,077 | 2,118 | 2.0% |
+| real, 20,000 cells | cosine | 3,613 | 3,713 | 2.8% |
+| real, 20,000 cells | correlation | 3,573 | 3,650 | 2.2% |
+
 ## Where the time goes
 
 Not because it's Julia. The reference materialises an `n x n` distance matrix

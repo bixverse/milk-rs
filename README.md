@@ -54,17 +54,38 @@ a single root. `LevelParams` sets how many pairs are sampled for the radius
 Metrics: Euclidean, cosine and correlation. The reference also offers
 Manhattan, Hamming and Jaccard; those return `DistanceNotSupported`.
 
+## Layout
+
+The `layout` feature puts the tree into 2D:
+
+```rust
+let layout = milk_layout(&tree, None, false)?;
+
+layout.coords; // row-major x, y, one row per node
+layout.node;   // tree node of each row
+layout.parent; // row of the parent, NO_NODE for the root, so these are the edges
+```
+
+It runs ForceAtlas2 from [manifolds-rs](https://github.com/bixverse/manifolds-rs)
+from coarse to fine: the top of the tree first, then each level's children start
+next to their parent. The paper uses graph-tool's `sfdp_layout`, which builds
+its own coarse graphs; a MILK tree already has them. On 20k and 50k cells the
+distances in the layout match the tree about as well as with sfdp.
+
+Single-child nodes are collapsed first, so there are fewer rows than tree nodes.
+For big trees set `max_nodes` in `LayoutParams`, which drops the finest levels.
+
 ## Where it departs from the reference
 
-All deliberate, all measured in [comparison](docs/COMPARISON.md).
+All deliberate. The numbers are in [comparison](docs/COMPARISON.md).
 
 - **The sweep runs in input order.** The paper says MILK keeps input order, and
   its advice on ordering cells by metadata relies on that. The Julia code sweeps
   a `Dict` in hash order, so the result depends on the cell id strings: rename
   the cells and the fine levels change. Here every level sweeps in input order.
 - **The radius comes from sampled pairs**, as the paper describes. The code
-  enumerates every pair in each partition. With 1e6 pairs the group count moves
-  by under 1%.
+  enumerates every pair in each partition. With 1e6 pairs the group count moved
+  by under 3% in our tests; `n_pairs: None` uses every pair.
 - **No partitions yet.** The reference splits inputs above 10k cells into
   partitions and merges them, because it materialises an `n x n` distance
   matrix per partition. Nothing here is quadratic in memory, so one sweep covers
@@ -74,8 +95,8 @@ All deliberate, all measured in [comparison](docs/COMPARISON.md).
   it the default. Ward needs an `n x n` cost matrix per partition, and its
   representatives are centroids, not real cells, so it isn't here. To compare
   like with like, run the reference with `--linkage medoid`.
-- **`spread` and `specificity` aren't computed.** In the reference they were
-  87% of the distance comparisons at 30k cells, for two diagnostic columns.
+- **`spread` and `specificity` aren't computed.** They only feed two
+  diagnostic columns in the reference.
 
 ## Performance
 

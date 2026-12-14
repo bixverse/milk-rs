@@ -13,6 +13,8 @@ First release.
   Single-child nodes are kept.
 - `milk_level`: one level on its own.
 - Euclidean, cosine and correlation distances, generic over `f32` and `f64`.
+- `layout` feature: `milk_layout` places the tree in 2D with ForceAtlas2,
+  working down from the coarsest levels. Off by default.
 - `accelerate` feature, on by default: the sweep's GEMM goes through Apple
   Accelerate on macOS. A no-op elsewhere.
 
@@ -21,4 +23,5 @@ First release.
 - Every level sweeps in input order, not in the hash order of the cell ids.
 - The radius is a percentile of 1e6 sampled pairs by default, not of all pairs.
 - No partitioning and merging.
+- Medoid linkage only. The reference now defaults to Ward.
 - `spread` and `specificity` aren't computed.
