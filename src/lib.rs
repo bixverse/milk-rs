@@ -10,10 +10,12 @@
 //! input order (the reference walks a `Dict` in hash order, so its result
 //! depends on the cell id strings), the radius is estimated from sampled pairs
 //! rather than all pairs, there is no partitioning and merging, medoid linkage
-//! is the only linkage, and `spread` and `specificity` aren't computed. A
-//! zero-norm or constant row has cosine or correlation distance 1 to anything,
-//! where the reference gives NaN. Results are therefore not bit-identical to
-//! the reference. Original code: [milk](https://github.com/yachielab/milk)
+//! is the only linkage, `spread` and `specificity` aren't computed, and there
+//! is no representative cache (in the reference it never reaches the medoid
+//! step, so the trees don't depend on it). A zero-norm or constant row has
+//! cosine or correlation distance 1 to anything, where the reference gives NaN.
+//! Results are therefore not bit-identical to the reference. Original code:
+//! [milk](https://github.com/yachielab/milk)
 
 #![warn(missing_docs)]
 

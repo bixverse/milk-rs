@@ -63,8 +63,9 @@ reference), and the two agree much better:
 
 - **Sweep order.** The reference sweeps a `Dict` in hash order, so its result
   depends on the cell id strings. milk-rs sweeps in input order.
-- **Radius.** The reference enumerates every pair within a partition and takes
-  the minimum over the partitions. milk-rs samples 1e6 pairs from all cells.
+- **Radius.** The reference enumerates every pair within each of up to 50
+  randomly drawn partitions and takes the minimum. milk-rs samples 1e6 pairs
+  from all cells.
 - **Partitions.** See above. milk-rs has none.
 
 ## Sampling the radius

@@ -20,7 +20,8 @@ optional layout. Each level:
 2. Sweep the objects in order. Each one joins the nearest representative within
    `tau`, or becomes a new one.
 3. Move every representative to the group member nearest the group centroid.
-4. Sweep again with those representatives pinned.
+4. Sweep again with those representatives pinned. The paper stops at step 3;
+   the reference code does this re-sweep.
 
 Then recurse on the representatives until one is left. You get every
 resolution in one pass, with no resolution parameter to sweep, and the
@@ -91,12 +92,15 @@ vignettes, the code is in [`python/`](python/).
 All deliberate. The numbers are in [comparison](docs/COMPARISON.md).
 
 - **The sweep runs in input order.** The paper says MILK keeps input order, and
-  its advice on ordering cells by metadata relies on that. The Julia code sweeps
-  a `Dict` in hash order, so the result depends on the cell id strings: rename
-  the cells and the fine levels change. Here every level sweeps in input order.
-- **The radius comes from sampled pairs**, as the paper describes. The code
-  enumerates every pair in each partition. With 1e6 pairs the group count moved
-  by under 3% in our tests; `n_pairs: None` uses every pair.
+  its advice on ordering cells by metadata relies on that, because cells only
+  group with cells in the same partition. The Julia code sweeps a `Dict` in
+  hash order, so the result depends on the cell id strings: rename the cells
+  and the fine levels change. Here every level sweeps in input order. With no
+  partitions, ordering by metadata buys nothing here.
+- **The radius comes from sampled pairs.** The paper and the code sample
+  objects instead: up to 50 random partitions, every pair inside each, and the
+  minimum over them. With 1e6 pairs the group count moved by under 3% in our
+  tests; `n_pairs: None` uses every pair.
 - **No partitions yet.** The reference splits inputs above 10k cells into
   partitions and merges them, because it materialises an `n x n` distance
   matrix per partition. Nothing here is quadratic in memory, so one sweep covers
@@ -108,6 +112,10 @@ All deliberate. The numbers are in [comparison](docs/COMPARISON.md).
   like with like, run the reference with `--linkage medoid`.
 - **`spread` and `specificity` aren't computed.** They only feed two
   diagnostic columns in the reference.
+- **No representative cache.** The paper adds cached earlier representatives
+  to the centroid when picking a medoid. In the code the cache never reaches
+  the medoid step, since groups only hold the current level's objects; it
+  feeds `spread` and `specificity`. Leaving it out changes no tree.
 
 ## Performance
 

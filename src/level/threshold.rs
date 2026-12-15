@@ -1,8 +1,8 @@
 //! Radius estimation from the pairwise distance distribution.
 //!
-//! The paper describes sampling pairs; the reference enumerates every pair
-//! inside each partition. Sampling is the default here, with exact enumeration
-//! kept for validation and small inputs.
+//! The paper and the reference sample objects: every pair inside up to 50
+//! random partitions, minimum over them. Here the default samples pairs from
+//! all objects, with exact enumeration kept for validation and small inputs.
 
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};

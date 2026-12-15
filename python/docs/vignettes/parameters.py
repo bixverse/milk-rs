@@ -158,9 +158,10 @@ pl.DataFrame(rows)
 # agree only to an ARI of about 0.3. Don't read much into a single fine group.
 #
 # Earlier rows also have a better chance of becoming representatives, because the
-# first cell in an empty region opens the group. The paper suggests ordering cells
-# by metadata for that reason. The effect is mild, since the representatives move
-# to the centre of their group afterwards:
+# first cell in an empty region opens the group. The effect is mild, since the
+# representatives move to the centre of their group afterwards. (The paper's
+# advice to order cells by dataset is about its partitions, which milk-rs
+# doesn't have.)
 
 # %%
 first = reference.iteration == 1
