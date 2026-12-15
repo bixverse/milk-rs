@@ -1,6 +1,7 @@
-//! Kill-gate spike: one MILK level on a MILK-format CSV (id column, no header).
+//! One MILK level on a MILK-format CSV (id column, no header): exact against
+//! sampled radius, and the effect of the row order.
 //!
-//! `cargo run --release --example spike -- <csv> [n_shuffles]`
+//! `cargo run --release --example level -- <csv> [n_shuffles]`
 //!
 //! Prints the radius, group counts and stage timings for exact and sampled
 //! radii, then group counts over shuffled input orders to compare against the
@@ -14,7 +15,7 @@ use std::time::Instant;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let path = args.get(1).expect("usage: spike <csv> [n_shuffles]");
+    let path = args.get(1).expect("usage: level <csv> [n_shuffles]");
     let n_shuffles: usize = args.get(2).map_or(5, |s| s.parse().expect("n_shuffles"));
 
     let text = std::fs::read_to_string(path).expect("read csv");

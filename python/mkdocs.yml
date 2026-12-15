@@ -61,8 +61,7 @@ markdown_extensions:
 
 plugins:
   - search
-  # The `.ipynb` carry their outputs (`dev/vignettes.py execute`); the `.py`
-  # sources stay out of the site.
+  # The `.ipynb` carry their outputs (`dev/vignettes.py execute`).
   - mkdocs-jupyter:
       execute: false
       include: ["vignettes/*.ipynb"]
@@ -73,11 +72,8 @@ plugins:
           paths: ["."]
           options:
             docstring_style: google
-            # The `Args:` sections carry one row per parameter, which is the
-            # whole point of writing them out; a table is how that reads.
             docstring_section_style: table
-            # Constructor signature and class docstring render as one block,
-            # so a reader sees the defaults next to what they mean.
+            # Constructor signature and class docstring render as one block.
             merge_init_into_class: true
             separate_signature: true
             show_signature_annotations: true

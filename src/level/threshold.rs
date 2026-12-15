@@ -1,9 +1,8 @@
 //! Radius estimation from the pairwise distance distribution.
 //!
 //! The paper describes sampling pairs; the reference enumerates every pair
-//! inside each partition. Sampling 1e6 pairs gives 0.4% CV
-//! on the threshold, so it is the default, with exact enumeration kept for
-//! validation and small inputs.
+//! inside each partition. Sampling is the default here, with exact enumeration
+//! kept for validation and small inputs.
 
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
@@ -47,9 +46,7 @@ pub(crate) fn estimate_threshold<T: MilkFloat>(
     let mut dists: Vec<T> = match n_pairs {
         Some(k) if k < total => {
             // Each chunk draws from its own seeded stream, so the sample is
-            // the same at any thread count. Sampling is WITH replacement; the
-            // reference enumerates without replacement. Bias is negligible for
-            // large n; for small n (k ~ total) the exact path is used.
+            // the same at any thread count.
             let mut dists = vec![T::zero(); k];
             dists
                 .par_chunks_mut(SAMPLE_CHUNK)

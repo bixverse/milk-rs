@@ -70,26 +70,21 @@ with pl.Config(tbl_rows=40):
 # %% [markdown]
 # ## Cutting it
 #
-# Every point has exactly one ancestor per level. Following `parent` that many
-# times gives a flat clustering, no library call needed.
-
+# Every point has exactly one ancestor per level, so cutting the tree at a level
+# is a flat clustering. `cut_tree` follows `parent` up that many times.
 
 # %%
-def cut(tree: milk_rs.MilkTree, level: int) -> np.ndarray:
-    """Node each point belongs to at `level`."""
-    node = np.arange(tree.n_leaves)
-    for _ in range(level):
-        node = tree.parent[node]
-    return node
-
-
 scores = pl.DataFrame(
     [
         {
             "level": level,
-            "groups": len(np.unique(cut(tree, level))),
-            "ARI subclusters": adjusted_rand_score(subcluster, cut(tree, level)),
-            "ARI supergroups": adjusted_rand_score(supergroup, cut(tree, level)),
+            "groups": len(np.unique(milk_rs.cut_tree(tree, level))),
+            "ARI subclusters": adjusted_rand_score(
+                subcluster, milk_rs.cut_tree(tree, level)
+            ),
+            "ARI supergroups": adjusted_rand_score(
+                supergroup, milk_rs.cut_tree(tree, level)
+            ),
         }
         for level in range(1, tree.iteration.max() + 1)
     ]
@@ -112,8 +107,10 @@ fig.tight_layout()
 # the subclusters are done and has to bridge the gaps between them. Jumps like
 # that are a good hint for where to cut when you don't have labels.
 #
-# The long tail at the top, 5, 4, 3, 2, 1, is normal. Few objects merge per level
-# once only a handful are left.
+# From about 18 groups up, each level merges only one or two groups. That long
+# tail is normal: with a handful of objects left, the 1st percentile of their
+# distances is little more than the closest pair. The second jump, 28.2 to 50.7
+# at four groups, is the supergroups merging.
 #
 # ## Drawing it
 #

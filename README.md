@@ -13,7 +13,8 @@ Original Julia code: [yachielab/milk](https://github.com/yachielab/milk).
 
 ## What it does
 
-Not an embedding. No coordinates, no loss, no kNN graph. Each level:
+Not an embedding: no loss, no kNN graph, and coordinates only through the
+optional layout. Each level:
 
 1. Pick a radius `tau`, a low percentile of the pairwise distances.
 2. Sweep the objects in order. Each one joins the nearest representative within
@@ -73,7 +74,8 @@ It runs ForceAtlas2 from [manifolds-rs](https://github.com/bixverse/manifolds-rs
 from coarse to fine: the top of the tree first, then each level's children start
 next to their parent. The paper uses graph-tool's `sfdp_layout`, which builds
 its own coarse graphs; a MILK tree already has them. On 20k and 50k cells the
-distances in the layout match the tree about as well as with sfdp.
+distances in the layout match the tree about as well as with sfdp, see
+[Comparison](docs/COMPARISON.md#layout).
 
 Single-child nodes are collapsed first, so there are fewer rows than tree nodes.
 For big trees set `max_nodes` in `LayoutParams`, which drops the finest levels.
@@ -98,8 +100,8 @@ All deliberate. The numbers are in [comparison](docs/COMPARISON.md).
 - **No partitions yet.** The reference splits inputs above 10k cells into
   partitions and merges them, because it materialises an `n x n` distance
   matrix per partition. Nothing here is quadratic in memory, so one sweep covers
-  all cells and the partition boundary heuristics go away. The catch: level 0
-  costs `n x G` distances, which grows quickly past a few million cells.
+  all cells and the partition boundary heuristics go away. The catch: the first
+  level costs `n x G` distances, which grows quickly past a few million cells.
 - **Medoid linkage only.** The reference has since added Ward linkage and made
   it the default. Ward needs an `n x n` cost matrix per partition, and its
   representatives are centroids, not real cells, so it isn't here. To compare
@@ -109,13 +111,15 @@ All deliberate. The numbers are in [comparison](docs/COMPARISON.md).
 
 ## Performance
 
-Whole tree, ten-core M1 Max, 2026-10-02:
+Whole tree with the `bench` example, ten-core M1 Max, median of three,
+2026-12-15:
 
 | data | cells | threads | seconds |
 |---|---|---|---|
-| Parse scRNA-seq, 50 PCs | 500,000 | 10 | 1.80 |
-| Parse scRNA-seq, 50 PCs | 500,000 | 1 | 5.84 |
-| Gaussian mixture, 50 dims | 1,000,000 | 10 | 4.36 |
+| Tahoe scRNA-seq, 32 PCs, first 500,000 cells | 500,000 | 10 | 0.90 |
+| Tahoe scRNA-seq, 32 PCs, first 500,000 cells | 500,000 | 1 | 3.52 |
+| Gaussian mixture, 50 dims | 1,000,000 | 10 | 4.53 |
+| Gaussian mixture, 50 dims | 1,000,000 | 1 | 16.62 |
 
 The sweep is a GEMM prefilter followed by exact rescoring, so results are
 identical to the plain greedy definition at any thread count. Under the default

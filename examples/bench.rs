@@ -60,7 +60,17 @@ fn main() {
     );
 }
 
-/// Gaussian mixture with `k` centres, row-major `n x dim`.
+/// Gaussian mixture with `k` centres.
+///
+/// ### Params
+///
+/// * `n` - Number of points
+/// * `dim` - Dimensionality
+/// * `k` - Number of centres
+///
+/// ### Returns
+///
+/// Flat row-major data, `n x dim`.
 fn mixture(n: usize, dim: usize, k: usize) -> Vec<f32> {
     let mut rng = StdRng::seed_from_u64(123);
     let noise = Normal::new(0.0f32, 1.0).unwrap();

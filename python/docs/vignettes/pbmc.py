@@ -81,28 +81,25 @@ draw(axes[1], condition.codes.to_numpy(), list(condition.categories), "Set1")
 fig.tight_layout()
 
 # %% [markdown]
-# Monocytes at the top, lymphocytes at the bottom. Within the monocytes the
+# Monocytes and lymphocytes sit on separate halves. Within the monocytes the
 # stimulated cells get their own branches: IFN-beta hits them hard. In the
 # lymphocytes the conditions split lower down, inside the cell types.
 #
 # ## Label a few cells, get the rest for free
 #
 # The representatives are real cells. Annotate only those and hand each label
-# down the tree: how many of the other cells end up with the right one?
+# down the tree: how many of the other cells end up with the right one? The
+# representatives themselves don't count, they are right by construction.
 
 
 # %%
-def cut(tree: milk_rs.MilkTree, level: int) -> np.ndarray:
-    """Node each cell belongs to at `level`."""
-    node = np.arange(tree.n_leaves)
-    for _ in range(level):
-        node = tree.parent[node]
-    return node
-
-
-def transfer(codes: np.ndarray, level: int) -> np.ndarray:
-    """Label of each cell's representative at `level`."""
-    return codes[tree.representative[cut(tree, level)]]
+def accuracy(codes: np.ndarray, level: int, among: np.ndarray | None = None) -> float:
+    """Share of non-representatives labelled right at `level`, maybe `among` some."""
+    rep = tree.representative[milk_rs.cut_tree(tree, level)]
+    keep = rep != np.arange(tree.n_leaves)
+    if among is not None:
+        keep &= among
+    return float((codes[rep] == codes)[keep].mean())
 
 
 types = cell_type.codes.to_numpy()
@@ -112,8 +109,8 @@ result = pl.DataFrame(
         {
             "level": level,
             "labelled cells": int((tree.iteration == level).sum()),
-            "cell type": (transfer(types, level) == types).mean(),
-            "condition": (transfer(conditions, level) == conditions).mean(),
+            "cell type": accuracy(types, level),
+            "condition": accuracy(conditions, level),
         }
         for level in range(1, tree.iteration.max() + 1)
     ]
@@ -128,15 +125,17 @@ for column in ("cell type", "condition"):
 ax.set_xscale("log")
 ax.invert_xaxis()
 ax.set_xlabel("labelled cells")
-ax.set_ylabel("cells with the right label")
+ax.set_ylabel("other cells with the right label")
 ax.legend(frameon=False)
 fig.tight_layout()
 
 # %% [markdown]
-# 212 labelled cells, under 1% of the data, get the cell type right for 88% of
-# all cells and the condition for 93%. Below that it drops, and it isn't a smooth
-# curve: every level moves the representatives, so one unlucky cell can take a
-# large group with it. The plateau around 60% is just the T cells and monocytes.
+# With 212 labelled cells, under 1% of the data, 88% of the other cells get the
+# right cell type and 93% the right condition. Twice as many labels (463, one
+# level down) do worse on cell type, 84%. It isn't a smooth curve: every level
+# moves the representatives, so one unlucky cell can take a large group with it.
+# From about 30 labels down it sits around 60%, roughly what you get with the
+# CD4 T cells and CD14 monocytes right and little else.
 #
 # ## Which types go first
 #
@@ -147,10 +146,7 @@ per_type = pl.DataFrame({"cell type": cell_type.categories.to_list()}).with_colu
     cells=pl.Series(np.bincount(types)),
     **{
         f"level {level}": pl.Series(
-            [
-                (transfer(types, level) == types)[types == t].mean()
-                for t in np.unique(types)
-            ]
+            [accuracy(types, level, types == t) for t in np.unique(types)]
         )
         for level in (1, 2, 3, 5, 8)
     },
@@ -160,6 +156,8 @@ with pl.Config(tbl_cols=10, float_precision=3):
 
 # %% [markdown]
 # Two ways to fail. Megakaryocytes and dendritic cells are rare, so they get
-# swallowed by bigger neighbours within a few levels. CD8 T cells aren't rare, but
-# they sit next to the CD4s in PC space, and by level 8 they're gone. For rare or
+# swallowed by bigger neighbours: most megakaryocytes already at level 1, the
+# dendritic cells within a few levels. CD8 T cells aren't rare, but they sit next
+# to the CD4s in PC space: a third land in CD4 groups at level 1, and by level 8
+# they're gone. For rare or
 # closely related types, cut low in the tree.

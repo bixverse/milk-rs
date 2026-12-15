@@ -30,18 +30,12 @@ x = sub_centres.reshape(-1, dim)[subcluster] + rng.normal(size=(n, dim))
 x = x.astype(np.float32)
 
 
-def cut(tree: milk_rs.MilkTree, level: int) -> np.ndarray:
-    """Node each point belongs to at `level`."""
-    node = np.arange(tree.n_leaves)
-    for _ in range(level):
-        node = tree.parent[node]
-    return node
-
-
 def best_ari(tree: milk_rs.MilkTree, labels: np.ndarray) -> float:
     """ARI of the level that matches `labels` best."""
     levels = range(1, tree.iteration.max() + 1)
-    return max(adjusted_rand_score(labels, cut(tree, level)) for level in levels)
+    return max(
+        adjusted_rand_score(labels, milk_rs.cut_tree(tree, level)) for level in levels
+    )
 
 
 def summary(tree: milk_rs.MilkTree) -> dict[str, float | int]:
@@ -66,10 +60,11 @@ trees = {p: milk_rs.milk_tree(x, percentile=p) for p in (0.1, 0.5, 1, 2, 5, 10)}
 pl.DataFrame([{"percentile": float(p), **summary(t)} for p, t in trees.items()])
 
 # %% [markdown]
-# The planted groups are in all of these trees. What changes is how many levels
-# you get below them: at 0.1% there are 87 to choose from, at 10% the first level
-# already is the 20 subclusters and nothing finer exists. Stay low unless you only
-# care about the coarse end.
+# The supergroups are in all of these trees, the subclusters in all but one: at
+# 5% no level gets better than an ARI of 0.90. What changes is how many levels you
+# get below them: at 0.1% there are 87 to choose from, at 10% the first level
+# already is the 20 subclusters and nothing finer exists. Stay low unless you
+# only care about the coarse end.
 
 # %%
 fig, ax = plt.subplots(figsize=(7, 4))
@@ -152,8 +147,8 @@ for seed in range(5):
     back = np.argsort(order)
     row = {"shuffle": seed, "groups at level 1": int((shuffled.iteration == 1).sum())}
     for k in (1000, 100, 20, 4):
-        a = cut(reference, level_near(reference, k))
-        b = cut(shuffled, level_near(shuffled, k))[back]
+        a = milk_rs.cut_tree(reference, level_near(reference, k))
+        b = milk_rs.cut_tree(shuffled, level_near(shuffled, k))[back]
         row[f"ARI near {k} groups"] = adjusted_rand_score(a, b)
     rows.append(row)
 pl.DataFrame(rows)

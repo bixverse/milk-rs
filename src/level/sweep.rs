@@ -15,8 +15,7 @@
 //! The GEMM is only a prefilter; the few pairs that could beat the incumbent
 //! are rescored exactly, so the result stays identical to the scalar scan.
 //! Each task calls GEMM sequentially; under `accelerate` that is cblas, which
-//! on Apple silicon runs on the AMX units and was 1.9x faster here than faer's
-//! NEON kernel.
+//! on Apple silicon runs on the AMX units.
 
 use ann_search_rs::utils::gemm::gemm;
 use faer::{Accum, MatMut, MatRef, Par};
@@ -30,14 +29,13 @@ const NO_REP: u32 = u32::MAX;
 
 /// Objects per sweep block. Phase two costs roughly `block x new reps in block`
 /// serial score evaluations; larger blocks amortise the per-block fork-join.
-/// Swept 256 to 16384 at 200k x 50: 256 was 2x slower than 1024 to 4096,
-/// 16384 lost in pass one to phase two.
+/// Too small and the fork-joins dominate, too large and the serial phase two
+/// does.
 pub(crate) const SWEEP_BLOCK: usize = 2048;
 
 /// Objects per block for the second sweep, where the medoids are pinned and
 /// almost no new representatives appear, so phase two is nearly free and
-/// larger blocks only save fork-joins. 16384 to 1M were flat at 1M x 50 and
-/// about 10% ahead of `SWEEP_BLOCK`.
+/// larger blocks only save fork-joins. Flat over a wide range.
 pub(crate) const SWEEP_BLOCK_PINNED: usize = 65_536;
 
 /// Minimum objects per rayon task in the scalar phase one, so small G does not
@@ -48,13 +46,12 @@ const SWEEP_MIN_PAR_LEN: usize = 16;
 /// Below this the GEMM call overhead outweighs the scalar scan. Untuned.
 pub(crate) const GEMM_MIN_REPS: usize = 256;
 
-/// Block rows per rayon task in the GEMM phase one. At 1M x 50 on an M1 Max,
-/// 256 beat 128 by 5% (pass one) and 10% (pass two); multiples of 32 beat
-/// counts chosen to balance tasks over threads, and 512 lost in pass one.
+/// Block rows per rayon task in the GEMM phase one. Multiples of 32 suit the
+/// GEMM kernels better than counts chosen to balance tasks over threads.
 const GEMM_ROWS: usize = 256;
 
 /// Representatives per GEMM tile. With `GEMM_ROWS` this bounds the per-task
-/// output buffer, `256 x 1024` f32 is 1 MB. 512 to 2048 were within 10%.
+/// output buffer, `256 x 1024` f32 is 1 MB. Not sensitive.
 const GEMM_TILE: usize = 1024;
 
 /// Rounding slack of the GEMM prefilter, in units of `(dim + 1) * eps *

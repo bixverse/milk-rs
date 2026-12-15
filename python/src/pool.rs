@@ -18,11 +18,8 @@ use pyo3::prelude::*;
 /// The pool `set_num_threads` installed, or `None` for rayon's global one.
 static POOL: RwLock<Option<Arc<rayon::ThreadPool>>> = RwLock::new(None);
 
-/// Message used when a lock is poisoned.
-///
-/// A poisoned lock means a panic inside `set_num_threads` while holding the
-/// write guard, which cannot happen: the pool is built before the guard is
-/// taken and the only work under the guard is one assignment.
+/// Message used when a lock is poisoned. Nothing that can panic runs under the
+/// write guard.
 const POISONED: &str = "thread pool lock poisoned";
 
 /////////////////
