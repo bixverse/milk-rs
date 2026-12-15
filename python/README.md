@@ -1,3 +1,8 @@
+[![PyPI](https://img.shields.io/pypi/v/milk-rs.svg)](https://pypi.org/project/milk-rs/)
+[![Docs](https://img.shields.io/badge/docs-latest-blue.svg)](https://bixverse.github.io/milk-rs/)
+[![CI](https://github.com/bixverse/milk-rs/actions/workflows/python-test.yml/badge.svg)](https://github.com/bixverse/milk-rs/actions/workflows/python-test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 # milk-rs
 
 MILK for Python: recursive greedy radius-cover clustering that turns a cell x
