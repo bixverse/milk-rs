@@ -8,6 +8,8 @@
 
 ::: milk_rs.milk_layout
 
+::: milk_rs.cut_tree
+
 ## Results
 
 ::: milk_rs.MilkTree

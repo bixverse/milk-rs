@@ -28,6 +28,7 @@ __all__ = [
     "MilkTree",
     "__core_version__",
     "__version__",
+    "cut_tree",
     "milk_layout",
     "milk_level",
     "milk_tree",
@@ -123,6 +124,14 @@ def _check_matrix(x: np.ndarray) -> np.ndarray:
 
 
 @beartype
+def _check_non_negative(**values: int | None) -> None:
+    """Reject negative counts and seeds before pyo3 turns them into OverflowError."""
+    for name, value in values.items():
+        if value is not None and value < 0:
+            raise ValueError(f"{name} must be non-negative, got {value}")
+
+
+@beartype
 def _check_verbose(verbose: int) -> int:
     """Reject a level the core would silently treat as quiet."""
     if verbose not in (0, 1, 2):
@@ -164,11 +173,13 @@ def milk_tree(
         The tree.
 
     Raises:
+        TypeError: If `x` does not hold numbers.
         ValueError: If `x` or a parameter is invalid.
         MilkError: If a level merges nothing, e.g. because the squared distances
             overflow the dtype of `x`.
     """
     x = _check_matrix(x)
+    _check_non_negative(sample_size=sample_size, n_pairs=n_pairs, seed=seed)
     arrays = _milk.milk_tree(
         x,
         metric=metric,
@@ -207,8 +218,10 @@ def milk_level(
         The radius, representatives and assignment.
 
     Raises:
+        TypeError: If `x` does not hold numbers.
         ValueError: If `x` or a parameter is invalid.
     """
+    _check_non_negative(n_pairs=n_pairs, seed=seed)
     return MilkLevel(
         *_milk.milk_level(
             _check_matrix(x),
@@ -251,6 +264,9 @@ def milk_layout(
             not a valid tree.
         MilkError: If ForceAtlas2 fails.
     """
+    _check_non_negative(
+        n_epochs=n_epochs, refine_epochs=refine_epochs, max_nodes=max_nodes, seed=seed
+    )
     return MilkLayout(
         *_milk.milk_layout(
             tree.n_leaves,
@@ -265,3 +281,28 @@ def milk_layout(
             verbose=_check_verbose(verbose),
         )
     )
+
+
+@beartype
+def cut_tree(tree: MilkTree, level: int) -> np.ndarray:
+    """The node each cell belongs to at one level of the tree.
+
+    Args:
+        tree: Tree from `milk_tree`.
+        level: Level to cut at, from 0 (every cell its own node) to
+            ``tree.iteration.max()``.
+
+    Returns:
+        Node id per cell, int64. ``tree.representative`` of it gives the cell
+        that stands for each cell's group.
+
+    Raises:
+        ValueError: If `level` is outside the tree.
+    """
+    top = int(tree.iteration.max())
+    if not 0 <= level <= top:
+        raise ValueError(f"level must be in [0, {top}], got {level}")
+    node = np.arange(tree.n_leaves)
+    for _ in range(level):
+        node = tree.parent[node]
+    return node
