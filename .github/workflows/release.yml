@@ -1,0 +1,25 @@
+name: Release
+
+# Triggered by a completed test run on main, not by a push. Tags v$version and
+# publishes to crates.io when that version is not there yet, so merging a
+# version bump to main is the release.
+
+on:
+  workflow_run:
+    workflows: ["Test the package"]
+    branches: [ main ]
+    types: [ completed ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: bixverse/actions/.github/workflows/rust-release.yml@v1
+    with:
+      publish-args: '--features layout'
+      # The gh-pages site is the Python docs, and its header shows GitHub's
+      # latest release whatever the tag. Leave that to `py-v*`.
+      python-owns-latest: true
+    secrets: inherit

@@ -1,0 +1,33 @@
+[package]
+# Versioned independently of `milk-rs`, so a docstring fix here does not force a
+# crates.io release. The wheel reports the core it vendored as
+# `__core_version__`.
+name = "milk-py"
+version = "0.1.0"
+edition = "2024"
+authors = ["Gregor Lueg <gregorlueg@me.com>"]
+license = "MIT"
+description = "Python bindings for milk-rs"
+publish = false
+
+[workspace]
+
+[lib]
+name = "_milk"
+crate-type = ["cdylib"]
+
+[dependencies]
+milk-rs = { path = "..", features = ["layout"] }
+numpy = "0.29"
+pyo3 = { version = "0.29", features = ["extension-module", "abi3-py310"] }
+rayon = "1.11"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+# Must stay unwind. pyo3 catches panics at the FFI boundary.
+panic = "unwind"
+
+# `maturin develop` builds dev by default.
+[profile.dev]
+opt-level = 2

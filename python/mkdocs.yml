@@ -1,0 +1,96 @@
+site_name: milk-rs
+site_description: MILK in Rust. Recursive greedy radius-cover clustering into a tree, for single-cell data.
+site_url: https://bixverse.github.io/milk-rs/
+repo_url: https://github.com/bixverse/milk-rs
+repo_name: bixverse/milk-rs
+edit_uri: edit/main/python/docs/
+copyright: MIT licensed
+
+theme:
+  name: material
+  font: false
+  logo: https://cdn.jsdelivr.net/gh/bixverse/.github@v1/profile/assets/bixverse-icon-light.png
+  favicon: https://cdn.jsdelivr.net/gh/bixverse/.github@v1/profile/assets/bixverse-icon-light.png
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - navigation.tracking
+    - content.code.copy
+    - content.action.edit
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+extra_css:
+  - https://cdn.jsdelivr.net/gh/bixverse/.github@v1/assets/mkdocs/bixverse.css
+
+nav:
+  - Home: index.md
+  - Vignettes:
+      - Getting started: vignettes/getting_started.ipynb
+      - PBMCs, resting and stimulated: vignettes/pbmc.ipynb
+      - Parameters and row order: vignettes/parameters.ipynb
+  - API reference: api.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+
+plugins:
+  - search
+  # The `.ipynb` carry their outputs (`dev/vignettes.py execute`).
+  - mkdocs-jupyter:
+      execute: false
+      include: ["vignettes/*.ipynb"]
+  - mkdocstrings:
+      handlers:
+        python:
+          # `milk_rs` sits next to mkdocs.yml, not under `docs/`.
+          paths: ["."]
+          options:
+            docstring_style: google
+            docstring_section_style: table
+            # Constructor signature and class docstring render as one block.
+            merge_init_into_class: true
+            separate_signature: true
+            show_signature_annotations: true
+            signature_crossrefs: true
+            members_order: source
+            show_root_heading: true
+            show_root_full_path: false
+            show_source: false
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            heading_level: 2
+            filters: ["!^_"]
+
+# `mkdocs serve` picks up a docstring edit without a restart.
+watch:
+  - milk_rs
+
+# The jupytext sources; the executed `.ipynb` next to them are what renders.
+exclude_docs: |
+  vignettes/*.py
