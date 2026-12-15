@@ -26,6 +26,7 @@ impl From<CoreErr> for PyErr {
             MilkErrors::EmptyInput
             | MilkErrors::ShapeMismatch { .. }
             | MilkErrors::InvalidParam { .. }
+            | MilkErrors::NonFinite
             | MilkErrors::DistanceNotSupported(_) => PyValueError::new_err(msg),
             MilkErrors::NoProgress { .. } | MilkErrors::LayoutFailed(_) => MilkError::new_err(msg),
         }

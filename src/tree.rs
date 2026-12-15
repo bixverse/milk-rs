@@ -161,7 +161,7 @@ pub fn milk_tree<T: MilkFloat>(
     verbosity: Verbosity,
 ) -> Result<MilkTree<T>, MilkErrors> {
     let params = params.unwrap_or_default();
-    validate_input(data.len(), n, dim, percentile, params)?;
+    validate_input(data, n, dim, percentile, params)?;
     if sample_size == 0 {
         return Err(MilkErrors::InvalidParam {
             param: "sample_size",

@@ -5,6 +5,7 @@ pub mod sweep;
 pub mod threshold;
 
 use ann_search_rs::Verbosity;
+use rayon::prelude::*;
 use std::time::Instant;
 
 use crate::errors::MilkErrors;
@@ -14,8 +15,9 @@ use crate::level::threshold::estimate_threshold;
 use crate::utils::metric::{MilkDist, Prepared};
 use crate::utils::traits::MilkFloat;
 
-/// Default number of sampled pairs for the radius. 1e6 gives 0.4% CV and
-/// negligible bias at 10k x 50.
+/// Default number of sampled pairs for the radius. Enough that the sampled
+/// percentile barely moves the first level's group count, while staying a small
+/// fraction of the sweep's cost.
 const DEFAULT_N_PAIRS: usize = 1_000_000;
 
 /// Default seed for pair sampling.
@@ -60,8 +62,23 @@ impl Default for LevelParams {
     }
 }
 
-pub(crate) fn validate_input(
-    len: usize,
+/// Reject input that no level could run on.
+///
+/// ### Params
+///
+/// * `data` - Flat row-major data, `n x dim`
+/// * `n` - Number of objects
+/// * `dim` - Dimensionality
+/// * `percentile` - Radius percentile in percent
+/// * `params` - Level parameters
+///
+/// ### Returns
+///
+/// `Ok(())`, or the first problem found. Non-finite values are rejected because
+/// a NaN distance has no place in the percentile or the sweep, and `n` must stay
+/// below `u32::MAX`, which marks "no representative" and "no parent".
+pub(crate) fn validate_input<T: MilkFloat>(
+    data: &[T],
     n: usize,
     dim: usize,
     percentile: f64,
@@ -70,8 +87,18 @@ pub(crate) fn validate_input(
     if n == 0 || dim == 0 {
         return Err(MilkErrors::EmptyInput);
     }
-    if n.checked_mul(dim) != Some(len) {
-        return Err(MilkErrors::ShapeMismatch { len, n, dim });
+    if n.checked_mul(dim) != Some(data.len()) {
+        return Err(MilkErrors::ShapeMismatch {
+            len: data.len(),
+            n,
+            dim,
+        });
+    }
+    if n >= u32::MAX as usize {
+        return Err(MilkErrors::InvalidParam {
+            param: "n",
+            reason: format!("{n} objects; at most {} are supported", u32::MAX - 1),
+        });
     }
     if !(0.0..=100.0).contains(&percentile) {
         return Err(MilkErrors::InvalidParam {
@@ -84,6 +111,9 @@ pub(crate) fn validate_input(
             param: "n_pairs",
             reason: "must be at least 1 when specified".to_string(),
         });
+    }
+    if !data.par_iter().all(|x| x.is_finite()) {
+        return Err(MilkErrors::NonFinite);
     }
     Ok(())
 }
@@ -141,7 +171,7 @@ pub fn milk_level<T: MilkFloat>(
     verbosity: Verbosity,
 ) -> Result<LevelResult<T>, MilkErrors> {
     let params = params.unwrap_or_default();
-    validate_input(data.len(), n, dim, percentile, params)?;
+    validate_input(data, n, dim, percentile, params)?;
     if n == 1 {
         return Ok(LevelResult {
             threshold: T::zero(),
@@ -309,6 +339,18 @@ mod tests {
                 Verbosity::Quiet
             ),
             Err(MilkErrors::InvalidParam { .. })
+        ));
+        assert!(matches!(
+            milk_level(
+                &[1.0f64, f64::NAN, 0.0, 2.0],
+                2,
+                2,
+                MilkDist::Euclidean,
+                1.0,
+                None,
+                Verbosity::Quiet
+            ),
+            Err(MilkErrors::NonFinite)
         ));
     }
 

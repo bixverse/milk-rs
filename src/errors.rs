@@ -21,6 +21,10 @@ pub enum MilkErrors {
         dim: usize,
     },
 
+    /// The data contains NaN or infinite values
+    #[error("The data contains NaN or infinite values.")]
+    NonFinite,
+
     /// A parameter is outside its valid range
     #[error("Invalid parameter '{param}': {reason}")]
     InvalidParam {
