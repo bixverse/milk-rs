@@ -11,7 +11,6 @@ mod convert;
 mod error;
 mod pool;
 
-use manifolds_rs::prelude::Fa2OptimParams;
 use milk_rs::prelude as core;
 use numpy::{IntoPyArray, PyArray1, PyArray2, PyArrayMethods, PyReadonlyArray1, PyReadonlyArray2};
 use pyo3::exceptions::{PyTypeError, PyValueError};
@@ -205,7 +204,7 @@ fn milk_layout<'py>(
     by_dtype!(threshold as PyReadonlyArray1, "threshold", |a| {
         let tree = rebuild_tree(n_leaves, parent, representative, iteration, a.as_slice()?)
             .map_err(|e| PyValueError::new_err(format!("not a valid MILK tree: {e}")))?;
-        let fa2 = Fa2OptimParams {
+        let fa2 = core::Fa2OptimParams {
             n_epochs,
             ..Default::default()
         };

@@ -18,7 +18,6 @@ crate-type = ["cdylib"]
 
 [dependencies]
 milk-rs = { path = "..", features = ["layout"] }
-manifolds-rs = { version = "0.12.0", default-features = false }
 numpy = "0.29"
 pyo3 = { version = "0.29", features = ["extension-module", "abi3-py310"] }
 rayon = "1.11"

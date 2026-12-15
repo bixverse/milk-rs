@@ -8,3 +8,5 @@ pub use crate::tree::{MilkLevel, MilkTree, MilkVertices, NO_NODE, milk_tree};
 pub use crate::utils::metric::{MilkDist, parse_milk_dist};
 pub use crate::utils::traits::MilkFloat;
 pub use ann_search_rs::{Verbosity, parse_annsearch_verbosity};
+#[cfg(feature = "layout")]
+pub use manifolds_rs::prelude::Fa2OptimParams;
