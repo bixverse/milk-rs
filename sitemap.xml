@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+         <loc>https://bixverse.github.io/milk-rs/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
+         <loc>https://bixverse.github.io/milk-rs/api/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
+         <loc>https://bixverse.github.io/milk-rs/vignettes/getting_started/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
+         <loc>https://bixverse.github.io/milk-rs/vignettes/parameters/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
+         <loc>https://bixverse.github.io/milk-rs/vignettes/pbmc/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+</urlset>
