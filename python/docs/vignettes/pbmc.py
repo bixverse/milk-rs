@@ -134,8 +134,8 @@ fig.tight_layout()
 # right cell type and 93% the right condition. Twice as many labels (463, one
 # level down) do worse on cell type, 84%. It isn't a smooth curve: every level
 # moves the representatives, so one unlucky cell can take a large group with it.
-# From about 30 labels down it sits around 60%, roughly what you get with the
-# CD4 T cells and CD14 monocytes right and little else.
+# From 31 labels down to 4 it sits around 60%, roughly what you get with the CD4
+# T cells and CD14 monocytes right and little else.
 #
 # ## Which types go first
 #
@@ -157,7 +157,7 @@ with pl.Config(tbl_cols=10, float_precision=3):
 # %% [markdown]
 # Two ways to fail. Megakaryocytes and dendritic cells are rare, so they get
 # swallowed by bigger neighbours: most megakaryocytes already at level 1, the
-# dendritic cells within a few levels. CD8 T cells aren't rare, but they sit next
-# to the CD4s in PC space: a third land in CD4 groups at level 1, and by level 8
-# they're gone. For rare or
-# closely related types, cut low in the tree.
+# dendritic cells within a few levels. CD8 T cells aren't rare, but they sit
+# next to the CD4s in PC space: about 30% are mislabelled at level 1, and by
+# level 8 none is labelled right. For rare or closely related types, cut low in
+# the tree.
