@@ -46,9 +46,9 @@ __all__ = [
 class MilkTree:
     """A MILK tree, one array entry per node.
 
-    Nodes ``0..n_leaves`` are the cells in input order. Each level's groups
-    follow in one block, finest first, so every parent id is larger than its
-    children's. Nodes with a single child are kept.
+    The first ``n_leaves`` nodes are the cells, in input order. Each level's
+    groups follow in one block, finest first, so every parent id is larger than
+    its children's. Nodes with a single child are kept.
 
     Attributes:
         n_leaves: Number of cells.

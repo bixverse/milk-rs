@@ -17,23 +17,25 @@ numpy and beartype are the only runtime dependencies.
 ```python
 import milk_rs
 
-tree = milk_rs.milk_tree(pcs)  # (n_cells, n_dims) array, e.g. 50 PCs
-layout = milk_rs.milk_layout(tree)  # the tree in 2D
+# pcs: (n_cells, n_dims) array, e.g. 50 PCs
+tree = milk_rs.milk_tree(pcs)
+# the tree in 2D
+layout = milk_rs.milk_layout(tree)
 ```
 
-Each level picks a small radius, covers the cells with representatives, then
-does the same to the representatives until one is left. There is no resolution
-parameter to sweep, and every representative is a real cell, so it comes with
-its own metadata.
+Each level picks a small radius and covers its objects with representatives:
+first the cells, then the representatives of the level below, until one is left.
+There is no resolution parameter to sweep, and every representative is a real
+cell, so it comes with its own metadata.
 
-`MilkTree` is plain numpy arrays, one entry per node. Nodes `0..n_cells` are the
-cells in input order, and every parent id is larger than its children's:
+`MilkTree` is plain numpy arrays, one entry per node. The first `n_cells` nodes are
+the cells, in input order, and every parent id is larger than its children's:
 
 | array | what it holds |
 | --- | --- |
 | `parent` | parent node, `-1` for the root |
 | `representative` | the cell the node stands for |
-| `group_size` | cells below the node |
+| `group_size` | cells below the node, 1 for a cell |
 | `iteration` | level, 0 for the cells |
 | `threshold` | radius of the level |
 

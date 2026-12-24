@@ -2,9 +2,9 @@
 # # Getting started
 #
 # [MILK](https://doi.org/10.64898/2026.08.31.747971) turns a matrix into a tree.
-# Each level picks a radius, covers the points greedily with representatives,
-# then does the same to the representatives until one is left. Here it runs on
-# data with a planted hierarchy, so we know what the tree should find.
+# Each level picks a radius and covers its points greedily with representatives.
+# The next level does the same to those, until one is left. Here it runs on data
+# with a planted hierarchy, so we know what the tree should find.
 
 # %%
 import matplotlib.pyplot as plt
@@ -107,16 +107,16 @@ fig.tight_layout()
 # the subclusters are done and has to bridge the gaps between them. Jumps like
 # that are a good hint for where to cut when you don't have labels.
 #
-# From about 18 groups up, each level merges only one or two groups. That long
-# tail is normal: with a handful of objects left, the 1st percentile of their
-# distances is little more than the closest pair. The second jump, 28.2 to 50.7
-# at four groups, is the supergroups merging.
+# From 18 groups down, each level removes only one or two. That long tail is
+# normal: with a handful of objects left, the 1st percentile of their distances
+# is little more than the closest pair. The second jump, 28.2 to 50.7 at four
+# groups, is the supergroups merging.
 #
 # ## Drawing it
 #
 # `milk_layout` places the tree in 2D with ForceAtlas2, the top of the tree
-# first and the points last. Nodes with one child are collapsed, so a row of the
-# layout is not a tree node: `layout.node` maps back. `layout.parent` holds rows,
+# first and the points last. Nodes with one child are collapsed, so layout row
+# numbers are not node ids: `layout.node` maps back. `layout.parent` holds rows,
 # so it gives you the edges directly.
 
 # %%
@@ -149,4 +149,4 @@ fig.tight_layout()
 # the branches, not the distances: two clusters that end up close on the page
 # aren't close in the data unless an edge path says so.
 #
-# Next up: [real cells](../pbmc/), or [what the parameters do](../parameters/).
+# Next up: [real cells](pbmc.ipynb), or [what the parameters do](parameters.ipynb).

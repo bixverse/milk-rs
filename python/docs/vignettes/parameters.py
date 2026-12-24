@@ -14,7 +14,7 @@ from sklearn.metrics import adjusted_rand_score
 import milk_rs
 
 # %% [markdown]
-# The planted hierarchy from [Getting started](../getting_started/): 20,000
+# The planted hierarchy from [Getting started](getting_started.ipynb): 20,000
 # points, four supergroups of five subclusters.
 
 # %%
@@ -61,10 +61,10 @@ pl.DataFrame([{"percentile": float(p), **summary(t)} for p, t in trees.items()])
 
 # %% [markdown]
 # The supergroups are in all of these trees, the subclusters in all but one: at
-# 5% no level gets better than an ARI of 0.90. What changes is how many levels you
-# get below them: at 0.1% there are 87 to choose from, at 10% the first level
-# already is the 20 subclusters and nothing finer exists. Stay low unless you
-# only care about the coarse end.
+# 5% no level gets better than an ARI of 0.90. What changes is how many levels
+# you get: at 0.1% there are 87 to choose from, at 10% the first level already
+# is the 20 subclusters and nothing finer exists. Stay low unless you only care
+# about the coarse end.
 
 # %%
 fig, ax = plt.subplots(figsize=(7, 4))
@@ -101,9 +101,9 @@ pl.DataFrame(
 )
 
 # %% [markdown]
-# With a million pairs the radius is within 0.2% of the exact one. With 10,000 it
-# is off by up to 1.5%, and that moves the first level by hundreds of groups. The
-# default is fine.
+# With a million pairs the level 1 radius is within 0.2% of the exact one. With
+# 10,000 it is off by up to 1.5%, and that moves the first level by hundreds of
+# groups. The default is fine.
 #
 # ## metric
 #
@@ -121,15 +121,15 @@ pl.DataFrame(
 )
 
 # %% [markdown]
-# Scaling wrecks the Euclidean tree and leaves the other two alone. PCs are
+# Scaling wrecks the Euclidean tree and barely moves the other two. PCs are
 # usually a job for Euclidean. Use cosine or correlation when the length is a
 # nuisance, e.g. sequencing depth you haven't normalised away.
 #
 # ## Row order
 #
-# The sweep is greedy and runs in input order, so a shuffled matrix gives another
-# tree. Five shuffles, scored against the original order on the level with the
-# closest number of groups:
+# The pass that picks representatives is greedy and runs in input order, so a
+# shuffled matrix gives another tree. Five shuffles, scored against the original
+# order on the level with the closest number of groups:
 
 
 # %%
@@ -154,8 +154,9 @@ for seed in range(5):
 pl.DataFrame(rows)
 
 # %% [markdown]
-# The coarse groups don't care, the fine ones do: near 1,000 groups two orders
-# agree only to an ARI of about 0.3. Don't read much into a single fine group.
+# The coarse groups don't care, the fine ones do: at level 2, about 700 groups,
+# two orders agree only to an ARI of about 0.3. Don't read much into a single
+# fine group.
 #
 # Earlier rows also have a better chance of becoming representatives, because the
 # first cell in an empty region opens the group. The effect is mild, since the

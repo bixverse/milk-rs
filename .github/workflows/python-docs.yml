@@ -25,6 +25,7 @@ permissions:
 
 jobs:
   docs:
-    uses: bixverse/actions/.github/workflows/python-docs.yml@v1
+    uses: bixverse/actions/.github/workflows/python-docs.yml@cfc7d5b58e8702aeeaf061fd153bedfb0e529fa0
     with:
-      docs-deps: 'mkdocs mkdocs-jupyter mkdocs-material mkdocstrings[python]'
+      generator: 'zensical'
+      docs-deps: 'zensical==0.1.7 mkdocstrings[python] nbconvert jupytext ruff'

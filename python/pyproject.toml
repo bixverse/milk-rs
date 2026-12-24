@@ -31,12 +31,14 @@ dev = [
     "ty>=0.0.1",
 ]
 # mkdocstrings reads the installed package, so a docs build needs the compiled
-# extension present: `maturin develop --release` before `mkdocs build`.
+# extension present: `maturin develop --release` before `zensical build`.
 docs = [
-    "mkdocs>=1.6",
-    "mkdocs-jupyter>=0.25",
-    "mkdocs-material>=9.5",
+    "zensical==0.1.7; python_version >= '3.11'",
     "mkdocstrings[python]>=0.27",
+    "nbconvert",
+    "jupytext",
+    # mkdocstrings wraps long signatures only when ruff is there.
+    "ruff",
 ]
 # Executes `docs/vignettes/*.py` into their `.ipynb` twins: `dev/vignettes.py`.
 vignettes = [
