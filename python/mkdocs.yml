@@ -76,6 +76,9 @@ plugins:
           paths: ["."]
           options:
             docstring_style: google
+            # Otherwise every wrapped line under Returns becomes its own entry.
+            docstring_options:
+              returns_multiple_items: false
             docstring_section_style: list
             # Constructor signature and class docstring render as one block.
             merge_init_into_class: true
